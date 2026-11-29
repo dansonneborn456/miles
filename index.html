@@ -26,6 +26,7 @@
     --critical: #d03b3b;
     --status: var(--good);
     --glow: 64, 240, 180;     /* northern-lights tint; follows your pace */
+    --fill: 57, 135, 229;     /* your marker on the road and its tag; follows your pace too */
     --horizon: 62%;
     --frame: 2400 / 1050;
     --ground: .9121;
@@ -49,7 +50,7 @@
   .stage {
     position: relative; isolation: isolate; overflow: hidden;
     height: 100vh; height: 100svh; min-height: 660px; max-height: 1080px;
-    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;   /* top bar, the road, the figures */
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto;   /* top bar, the road, its lettering, the figures */
     padding: 0 clamp(16px, 3.2vw, 48px) clamp(14px, 2.6vh, 28px);
     background: linear-gradient(to bottom, #010206 0%, #030812 36%, #06141e var(--horizon), #04090d var(--horizon));
   }
@@ -117,7 +118,7 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; flex-wrap: wrap;
     padding-top: clamp(14px, 2.4vh, 26px);
   }
-  .top, .kpis, .drive { width: 100%; max-width: 1500px; margin-inline: auto; }   /* keep the layout together on very wide screens */
+  .top, .kpis, .drive, .axis { width: 100%; max-width: 1500px; margin-inline: auto; }   /* keep the layout together on very wide screens */
   .brand { font-size: 13px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
   .brand b { font-weight: 600; color: var(--ink); margin-right: 14px; }
   .fresh { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
@@ -132,54 +133,36 @@
   }
   .notice svg { width: 16px; height: 16px; color: var(--warning); flex: none; }
 
-  /* ───────── The drive: a wide road with the miles painted on it, and the car at your odometer ───────── */
-  .drive { position: relative; min-height: 0; z-index: 1; --band: 200px; --contact: 20px; --lane: 48px; --foot: 64px; --fill: 57, 135, 229; }
+  /* ───────── The drive: the road, with the car in a lane at your odometer; the lettering sits under the road ───────── */
+  .drive { position: relative; min-height: 0; z-index: 1; --band: 190px; --contact: 76px; }
   .asphalt, .marks, .trailclip { position: absolute; bottom: 0; height: var(--band); }
   .asphalt {
     left: calc(var(--bleed-l, 0px) * -1); right: calc(var(--bleed-r, 0px) * -1);   /* runs off both edges of the screen */
     background:
-      radial-gradient(56% 120% at 50% 0%, rgba(var(--glow), .09), transparent 72%),
-      linear-gradient(to bottom, #0a0e12 0%, #161c22 8%, #11161b 55%, #0c1014 100%);
-    box-shadow: 0 -1px 0 rgba(255, 255, 255, .14), 0 18px 36px rgba(0, 0, 0, .55);
+      radial-gradient(56% 120% at 50% 0%, rgba(var(--glow), .08), transparent 72%),
+      linear-gradient(to bottom, #12171d 0%, #141a20 50%, #0d1115 100%);
+    box-shadow: 0 18px 36px rgba(0, 0, 0, .55);
   }
-  .asphalt::before, .asphalt::after, .asphalt i { content: ""; position: absolute; left: 0; right: 0; }
-  .asphalt::before { top: 6px; height: 1px; background: rgba(255, 255, 255, .28); }      /* far edge line */
-  .asphalt::after { bottom: 7px; height: 2px; background: rgba(255, 255, 255, .38); }    /* near edge line */
-  .asphalt i { top: var(--lane); height: 2px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .3) 0 34px, transparent 34px 80px); }   /* lane dashes */
+  /* the road's two edges and the dashes down its centre */
+  .asphalt::before, .asphalt::after, .asphalt i { content: ""; position: absolute; left: 0; right: 0; height: 2px; }
+  .asphalt::before { top: 0; background: rgba(255, 255, 255, .36); }
+  .asphalt::after { bottom: 0; background: rgba(255, 255, 255, .44); }
+  .asphalt i { top: calc(50% - 1px); background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .36) 0 34px, transparent 34px 80px); }
   .marks { left: 0; right: 0; }
-  .marks i { position: absolute; top: 0; bottom: var(--foot); }         /* marker lines stop above the row of mile numbers */
-  .marks .start { width: 4px; bottom: 0; background: rgba(240, 239, 236, .9); }
-  .marks .finish { width: 18px; bottom: 0; background: conic-gradient(#e6e5e0 25%, #171b21 0 50%, #e6e5e0 0 75%, #171b21 0) 0 0 / 18px 18px; }
-  .marks i.pace, .marks i.proj { top: -8px; width: 3px; margin-left: -1.5px; transform-origin: 50% 100%; }
+  .marks i { position: absolute; top: 0; bottom: 0; }      /* every line runs exactly from one edge of the road to the other */
+  .marks .start { width: 4px; background: rgba(240, 239, 236, .9); }
+  .marks .finish { width: 18px; background: conic-gradient(#e6e5e0 25%, #171b21 0 50%, #e6e5e0 0 75%, #171b21 0) 0 0 / 18px 18px; }
+  .marks i.pace, .marks i.proj { width: 3px; margin-left: -1.5px; transform-origin: 50% 100%; }
   .marks i.pace { background: var(--ink-2); }
   .marks i.proj { background: repeating-linear-gradient(to bottom, var(--series) 0 8px, transparent 8px 14px); }
-  /* the mile numbers, painted on the road */
-  .mile {
-    position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: clamp(20px, 2.9vw, 44px); font-weight: 600;
-    line-height: 1; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: rgba(240, 239, 236, .68);
-  }
-  .mile.first { transform: none; }
-  .mile.last { transform: translateX(-100%); }
-  .mile small { font-size: .46em; font-weight: 500; margin-left: .3em; color: rgba(240, 239, 236, .5); }
-  /* a tag for each marker, set against its line */
-  .tag {
-    position: absolute; white-space: nowrap; font-size: clamp(14px, 1.55vw, 23px); line-height: 1.35; color: var(--ink-2);
-    padding: 1px 10px 1px 13px; border-radius: 0 6px 6px 0; background: #0e1318;   /* solid, so no line shows through the words */
-  }
-  .tag b { font-weight: 600; color: var(--ink); }
-  .tag::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--ink-2); }
-  .tag[data-align="end"] { transform: translateX(-100%); padding: 1px 13px 1px 10px; border-radius: 6px 0 0 6px; }
-  .tag[data-align="end"]::before { left: auto; right: 0; margin: 0 -1.5px 0 0; }
-  .tag.you::before { background: rgb(var(--fill)); }
-  .tag.proj::before { background: repeating-linear-gradient(to bottom, var(--series) 0 5px, transparent 5px 9px); }
   /* the miles behind you: light trails in the car's lane, from the start line to the car */
   .trailclip { right: 0; overflow: hidden; }
   .done {
-    position: absolute; right: 0; top: 0; height: var(--lane);
+    position: absolute; right: 0; top: 2px; height: calc(50% - 3px);
     background:
-      linear-gradient(90deg, rgba(var(--fill), 0), rgba(var(--fill), .95)) 0 calc(var(--contact) + 3px) / 100% 2px no-repeat,
-      linear-gradient(90deg, rgba(var(--fill), 0), rgba(var(--fill), .55)) 0 calc(var(--contact) + 11px) / 100% 1px no-repeat,
-      linear-gradient(90deg, rgba(var(--fill), .02), rgba(var(--fill), .22));
+      linear-gradient(90deg, rgba(var(--fill), 0), rgba(var(--fill), .95)) 0 calc(var(--contact) + 1px) / 100% 2px no-repeat,
+      linear-gradient(90deg, rgba(var(--fill), 0), rgba(var(--fill), .55)) 0 calc(var(--contact) + 8px) / 100% 1px no-repeat,
+      linear-gradient(90deg, rgba(var(--fill), .02), rgba(var(--fill), .2));
   }
   /* everything that travels with the car hangs off one point: its nose */
   .mover {
@@ -200,7 +183,24 @@
     background: linear-gradient(90deg, rgba(232, 242, 255, .18), rgba(232, 242, 255, 0) 92%);
     clip-path: polygon(0 0, 100% 46%, 100% 100%, 0 10%);
   }
-  .noseline { position: absolute; width: 3px; margin-left: -1.5px; background: linear-gradient(to bottom, rgba(var(--fill), 0), rgb(var(--fill)) 26%); }
+  .noseline { position: absolute; width: 3px; margin-left: -1.5px; background: rgb(var(--fill)); }
+
+  /* under the road, outside it: the mile numbers, then a tag for each marker line */
+  .axis { position: relative; z-index: 2; height: var(--axis-h, 100px); }
+  .mile {
+    position: absolute; transform: translateX(-50%); white-space: nowrap; font-size: clamp(20px, 2.9vw, 44px); font-weight: 600;
+    line-height: 1; letter-spacing: .01em; font-variant-numeric: tabular-nums; color: rgba(240, 239, 236, .88);
+  }
+  .mile.first { transform: none; }
+  .mile.last { transform: translateX(-100%); }
+  .mile small { font-size: .46em; font-weight: 500; margin-left: .3em; color: var(--muted); }
+  .tag { position: absolute; white-space: nowrap; font-size: clamp(14px, 1.55vw, 23px); line-height: 1.35; color: var(--ink-2); padding-left: 13px; }
+  .tag b { font-weight: 600; color: var(--ink); }
+  .tag::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 3px; margin-left: -1.5px; border-radius: 1px; background: var(--ink-2); }
+  .tag[data-align="end"] { transform: translateX(-100%); padding: 0 13px 0 0; }
+  .tag[data-align="end"]::before { left: auto; right: 0; margin: 0 -1.5px 0 0; }
+  .tag.you::before { background: rgb(var(--fill)); }
+  .tag.proj::before { background: repeating-linear-gradient(to bottom, var(--series) 0 5px, transparent 5px 9px); }
   :focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
 
   .kpis { display: grid; grid-template-columns: minmax(190px, 1fr) 3fr minmax(210px, 1.15fr); gap: 12px; margin-top: clamp(10px, 2vh, 22px); position: relative; z-index: 2; }
@@ -220,7 +220,7 @@
   .kpi-s { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
   /* entrance: on first load only (the "intro" class is removed afterwards, so later refreshes do not replay it).
-     In order: the sky wheels round and settles, the lights rise, the road unrolls with its numbers stamped on,
+     In order: the sky wheels round and settles, the lights rise, the road unrolls and its numbers are stamped beneath it,
      the car drives in and dips on its springs as it stops, then the markers are planted and the figures count up. */
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
   @keyframes wheel { from { opacity: 0; transform: rotate(48deg) scale(1.12); } 35% { opacity: 1; } }
@@ -241,10 +241,10 @@
   .intro .aurora { animation: dawn 2.6s cubic-bezier(.2, .7, .2, 1) .15s both; }
   .intro .ridge { animation: peaks 1.4s cubic-bezier(.2, .7, .2, 1) both; }
   .intro .asphalt, .intro .marks { animation: unroll 1.25s cubic-bezier(.6, 0, .2, 1) .1s both; }
-  .intro .marks .mile { animation: stamp .7s cubic-bezier(.2, .7, .2, 1) calc(.5s + var(--i, 0) * .14s) both; }
+  .intro .axis .mile { animation: stamp .7s cubic-bezier(.2, .7, .2, 1) calc(.5s + var(--i, 0) * .14s) both; }
   .intro .marks i.pace { animation: plant .5s cubic-bezier(.3, 1.5, .5, 1) 2.3s both; }
   .intro .marks i.proj { animation: plant .5s cubic-bezier(.3, 1.5, .5, 1) 2.5s both; }
-  .intro .marks .tag { animation: fadein .6s ease 2.55s both; }
+  .intro .axis .tag { animation: fadein .6s ease 2.55s both; }
   .intro .mover { transition: transform 2.3s cubic-bezier(.14, .74, .16, 1) .35s; }
   .intro .rider { animation: settle .8s ease-out 2.3s both; }
   .intro .cone { animation: fadein .6s ease .45s both; }
@@ -358,6 +358,7 @@
       <div class="rider" id="rider" hidden><img alt=""></div>
     </div>
   </div>
+  <div class="axis" id="axis" aria-hidden="true"></div>
 
   <section class="kpis" id="kpis" aria-label="What you can drive from here"></section>
 </div>
@@ -747,10 +748,10 @@
   const FILL = { good: '57, 135, 229', warning: '250, 178, 25', critical: '208, 59, 59' };
   let drivenIn = false;
   let fitted = '';       // the size the road was last laid out for
-  function renderDrive(c) {
-    const stage = $('#stage'), drive = $('#drive'), marks = $('#marks');
+  function renderDrive(c, pass) {
+    const stage = $('#stage'), drive = $('#drive'), marks = $('#marks'), axis = $('#axis');
     const mover = $('#mover'), tmover = $('#tmover');
-    marks.textContent = '';
+    marks.textContent = ''; axis.textContent = '';
     mover.hidden = !c.reading;
     $('#trailclip').hidden = !c.reading;
     const W = drive.clientWidth, H = drive.clientHeight;
@@ -762,7 +763,7 @@
     const proj = c.projected != null && c.daysLeft > 0 ? c.projected : null;
     const mile = (cls, v, unit) => el('span', { class: 'mile' + cls }, fmt(v), unit ? el('small', { text: 'mi' }) : null);
 
-    // Everything written on the road is made first, so it can be measured before anything is placed.
+    // The lettering goes under the road, outside it. It is made first so it can be measured.
     const first = mile(' first', 0, true), last = mile(' last', c.allowance, false), probe = mile('', c.allowance, false);
     const tags = [
       { key: 'you', node: el('span', { class: 'tag you' }, 'You ', el('b', { text: fmt(c.driven) + ' mi' })) },
@@ -771,94 +772,92 @@
     if (proj != null && c.daysLeft >= 14) {
       tags.push({ key: 'proj', node: el('span', { class: 'tag proj' }, 'On course for ', el('b', { text: fmt(proj) + ' mi' })) });
     }
-    marks.append(first, last, probe);
-    tags.forEach(t => marks.append(t.node));
+    axis.append(first, last, probe);
+    tags.forEach(t => axis.append(t.node));
     const numH = probe.offsetHeight, numW = probe.offsetWidth, firstW = first.offsetWidth, lastW = last.offsetWidth;
     tags.forEach(t => { t.w = t.node.offsetWidth; });
-    const rowH = tags[0].node.offsetHeight + 7;
+    const rowH = tags[0].node.offsetHeight + 6;
     probe.remove();
 
-    // Work out the layout for a road of a given height: the car's size, where the miles fall, and how many
-    // rows the tags need. The road then grows if the tags need more rows than it has room for.
-    const fit = band => {
-      const contact = Math.round(clamp(band * 0.1, 12, 24));                         // how far into the road the tyres sit
-      const lane = Math.max(Math.round(clamp(band * 0.24, 30, 56)), contact + 18);   // the car's lane, above the dashes
-      const contactY = H - band + contact;
-      let len = 0, wide = 0, tall = 0;
-      if (side) {
-        const share = side.box[2] - side.box[0], rise = side.box[3] - side.box[1], aspect = frame.height / frame.width;
-        wide = Math.min(Math.min(W * (small ? 0.5 : 0.45), 700) / share, Math.max(70, contactY - 10) / (rise * aspect));
-        tall = wide * aspect;
-        len = wide * share;
+    // The road, and the car on it. The dashes run down the centre; the car drives in the far lane with its
+    // tyres 40% of the way across, which puts its whole width on the road and clear of the centre line.
+    const band = Math.round(clamp(H * 0.34, 120, 240));
+    const contact = Math.round(band * 0.4);
+    const contactY = H - band + contact;
+    let len = 0, wide = 0, tall = 0;
+    if (side) {
+      const share = side.box[2] - side.box[0], rise = side.box[3] - side.box[1], aspect = frame.height / frame.width;
+      wide = Math.min(Math.min(W * (small ? 0.5 : 0.45), 700) / share, Math.max(70, contactY - 10) / (rise * aspect));
+      tall = wide * aspect;
+      len = wide * share;
+    }
+    // The road proper runs from the start line to the flag. It begins one car length in, so the nose can sit on 0.
+    const x0 = Math.round(len + (small ? 10 : 18)), x1 = W - (small ? 16 : 28);
+    const xOf = mi => x0 + (x1 - x0) * clamp(mi / c.allowance, 0, 1);
+    const at = { you: xOf(c.driven), pace: xOf(c.evenToday), proj: proj == null ? 0 : xOf(proj) };
+
+    // Each tag goes on whichever side of its line is free; one that will not fit drops a row.
+    const rows = [], spot = {};
+    tags.forEach(t => {
+      const x = at[t.key];
+      const tries = t.key === 'you' || (t.key === 'pace' && x < at.you) ? ['end', 'start'] : ['start', 'end'];
+      for (let r = 0; r < 3 && !spot[t.key]; r++) {
+        rows[r] = rows[r] || [];
+        const align = tries.find(a => {
+          const l = a === 'end' ? x - t.w : x;
+          return l >= -2 && l + t.w <= W + 2 && !rows[r].some(b => l < b[1] + 14 && l + t.w > b[0] - 14);
+        });
+        if (!align) continue;
+        const l = align === 'end' ? x - t.w : x;
+        rows[r].push([l, l + t.w]);
+        spot[t.key] = { align, row: r };
       }
-      // The road proper runs from the start line to the flag. It begins one car length in, so the nose can sit on 0.
-      const x0 = Math.round(len + (small ? 10 : 18)), x1 = W - (small ? 16 : 28);
-      const xOf = mi => x0 + (x1 - x0) * clamp(mi / c.allowance, 0, 1);
-      const at = { you: xOf(c.driven), pace: xOf(c.evenToday), proj: proj == null ? 0 : xOf(proj) };
-      // each tag goes on whichever side of its line is free; one that will not fit drops a row
-      const rows = [], spot = {};
-      tags.forEach(t => {
-        const x = at[t.key];
-        const tries = t.key === 'you' || (t.key === 'pace' && x < at.you) ? ['end', 'start'] : ['start', 'end'];
-        for (let r = 0; r < 3 && !spot[t.key]; r++) {
-          rows[r] = rows[r] || [];
-          const align = tries.find(a => {
-            const l = a === 'end' ? x - t.w : x;
-            return l >= -2 && l + t.w <= W + 2 && !rows[r].some(b => l < b[1] + 14 && l + t.w > b[0] - 14);
-          });
-          if (!align) continue;
-          const l = align === 'end' ? x - t.w : x;
-          rows[r].push([l, l + t.w]);
-          spot[t.key] = { align, row: r };
-        }
-      });
-      const used = rows.reduce((n, r, i) => r.length ? i + 1 : n, 1);
-      return { band, contact, lane, contactY, len, wide, tall, x0, x1, xOf, at, spot, used, content: lane + 8 + used * rowH + 2 + numH + 16 };
-    };
-    const roomy = Math.round(clamp(H * 0.3, 130, 250));        // how tall the road would like to be
-    let L = fit(roomy);
-    for (let i = 0; i < 3 && Math.abs(Math.max(roomy, L.content) - L.band) > 1; i++) L = fit(Math.max(roomy, L.content));
+    });
+    const used = rows.reduce((n, r, i) => r.length ? i + 1 : n, 1);
 
-    const foot = numH + 20;                                    // lines stop this far above the bottom, clear of the mile numbers
+    // The lettering takes the height it needs. If that changed, the road above it has more or less room: fit again.
+    const numTop = 12, tagsTop = numTop + numH + 12;
+    const need = tagsTop + used * rowH + 2;
+    if (Math.abs(axis.offsetHeight - need) > 1 && (pass || 0) < 2) {
+      axis.style.setProperty('--axis-h', need + 'px');
+      return renderDrive(c, (pass || 0) + 1);
+    }
+
     const set = (name, value) => drive.style.setProperty(name, value);
-    set('--band', L.band + 'px'); set('--contact', L.contact + 'px'); set('--lane', L.lane + 'px'); set('--foot', foot + 'px');
+    set('--band', band + 'px'); set('--contact', contact + 'px');
     set('--bleed-l', (d.left - s.left) + 'px'); set('--bleed-r', (s.right - d.right) + 'px');
-    set('--fill', FILL[c.status]);
+    stage.style.setProperty('--fill', FILL[c.status]);      // on the stage, so the tags under the road get it too
 
-    // the mile numbers along the near side of the road: both ends, plus evenly spaced ones that have room
+    // the mile numbers under the road: both ends, plus evenly spaced ones that have room
     const base = c.allowance / 5 >= 4000 ? 5000 : c.allowance / 5 >= 2000 ? 2500 : 1000;
-    const perMile = (L.x1 - L.x0) / c.allowance;
+    const perMile = (x1 - x0) / c.allowance;
     const step = [1, 2, 4].map(k => base * k).find(st => st * perMile >= numW + 26) || 0;
-    const numTop = L.band - 16 - numH;
-    const leftEdge = L.x0 + 12 + firstW + 22, rightEdge = L.x1 - 12 - lastW - 22;
+    const leftEdge = x0 + firstW + 22, rightEdge = x1 - lastW - 22;
     let order = 1;
     for (let v = step; step && v < c.allowance; v += step) {
-      const x = L.xOf(v);
+      const x = xOf(v);
       if (x - numW / 2 < leftEdge || x + numW / 2 > rightEdge) continue;
       const n = mile('', v, false);
       n.style.left = x + 'px'; n.style.top = numTop + 'px'; n.style.setProperty('--i', order++);
-      marks.append(n);
+      axis.append(n);
     }
-    first.style.left = (L.x0 + 12) + 'px'; first.style.top = numTop + 'px'; first.style.setProperty('--i', 0);
-    last.style.left = (L.x1 - 12) + 'px'; last.style.top = numTop + 'px'; last.style.setProperty('--i', order);
-    first.hidden = L.x0 + 12 + firstW + 10 > L.x1 - 12 - lastW;       // no room for both ends: the start line says 0 by itself
+    first.style.left = x0 + 'px'; first.style.top = numTop + 'px'; first.style.setProperty('--i', 0);
+    last.style.left = x1 + 'px'; last.style.top = numTop + 'px'; last.style.setProperty('--i', order);
+    first.hidden = x0 + firstW + 10 > x1 - lastW;       // no room for both ends: the start line says 0 by itself
 
-    // The only lines across the road are ones that mean something: the start line, the flag, even pace, and
-    // where you are heading. (The car's own line travels with it.) They go under the lettering.
-    const paint = (cls, x) => { const m = el('i', { class: cls }); m.style.left = x + 'px'; marks.prepend(m); };
-    paint('start', L.x0 - 4);
-    paint('finish', L.x1);
-    paint('pace', L.at.pace);
-    if (proj != null) paint('proj', L.at.proj);
+    // The lines across the road, each running from one edge of it to the other: the start line, the flag,
+    // even pace, and where you are heading. (The car's own line travels with it.)
+    const paint = (cls, x) => { const m = el('i', { class: cls }); m.style.left = x + 'px'; marks.append(m); };
+    paint('start', x0 - 4);
+    paint('finish', x1);
+    paint('pace', at.pace);
+    if (proj != null) paint('proj', at.proj);
 
-    // the tags, in the middle of the road between the car's lane and the mile numbers
-    const zoneTop = L.lane + 8, zoneH = numTop - 6 - zoneTop;
-    const tagsTop = zoneTop + Math.max(0, (zoneH - L.used * rowH) / 2);
     tags.forEach(t => {
-      const sp = L.spot[t.key];
+      const sp = spot[t.key];
       if (!sp) { t.node.hidden = true; return; }
       t.node.dataset.align = sp.align;
-      t.node.style.left = L.at[t.key] + 'px';
+      t.node.style.left = at[t.key] + 'px';
       t.node.style.top = (tagsTop + sp.row * rowH) + 'px';
     });
 
@@ -866,18 +865,15 @@
     const px = v => (Math.round(v * 10) / 10) + 'px';
     const place = (node, left, top, width, height) => Object.assign(node.style, { left: px(left), top: px(top), width: px(width), height: px(height) });
     if (side) {
-      const left = -(1 - side.box[0]) * L.wide;            // mirrored picture: the nose is this far in from its right edge
-      place($('#rider'), left, L.contactY - side.box[3] * L.tall, L.wide, L.tall);
-      place($('#shadow'), -L.len * 0.97, L.contactY - L.tall * 0.024, L.len * 0.94, L.tall * 0.052);
-      const headY = L.contactY - 0.47 * (side.box[3] - side.box[1]) * L.tall;
-      place($('#cone'), -L.len * 0.03, headY - 3, Math.max(80, Math.min(L.len * 0.8, W - L.at.you + 40)), L.contactY - headY + 3);
+      const left = -(1 - side.box[0]) * wide;              // mirrored picture: the nose is this far in from its right edge
+      place($('#rider'), left, contactY - side.box[3] * tall, wide, tall);
+      place($('#shadow'), -len * 0.97, contactY - tall * 0.024, len * 0.94, tall * 0.052);
+      const headY = contactY - 0.47 * (side.box[3] - side.box[1]) * tall;
+      place($('#cone'), -len * 0.03, headY - 3, Math.max(80, Math.min(len * 0.8, W - at.you + 40)), contactY - headY + 3);
     }
-    // the car's own line runs from its nose down to its tag, and no further
-    const mine = L.spot.you;
-    const lineEnd = mine ? tagsTop + mine.row * rowH + rowH - 7 : L.band - foot;
-    place($('#noseline'), 0, L.contactY - 4, 3, lineEnd - L.contact + 4);
-    $('#trailclip').style.left = L.x0 + 'px';
-    $('#done').style.width = Math.max(0, L.at.you - L.x0) + 'px';
+    place($('#noseline'), 0, H - band, 3, band);            // the car's own line, edge to edge like the others
+    $('#trailclip').style.left = x0 + 'px';
+    $('#done').style.width = Math.max(0, at.you - x0) + 'px';
 
     drive.setAttribute('role', 'img');
     drive.setAttribute('aria-label', 'A road from 0 to ' + fmt(c.allowance) + ' miles with your car at ' + fmt(c.driven) +
@@ -885,12 +881,12 @@
       (proj != null ? ', and you are on course to finish at ' + fmt(proj) + ' miles.' : '.'));
 
     // Park the car with its nose on your odometer. The first time, it drives in from off the left edge.
-    const park = at => { mover.style.setProperty('--nose', px(at)); tmover.style.setProperty('--nose', px(at - L.x0)); };
-    if (calm || drivenIn) { park(L.at.you); return; }
+    const park = to => { mover.style.setProperty('--nose', px(to)); tmover.style.setProperty('--nose', px(to - x0)); };
+    if (calm || drivenIn) { park(at.you); return; }
     drivenIn = true;
     park(-(d.left - s.left) - 60);
     mover.getBoundingClientRect();                 // let the starting position take hold before it moves
-    requestAnimationFrame(() => requestAnimationFrame(() => park(L.at.you)));
+    requestAnimationFrame(() => requestAnimationFrame(() => park(at.you)));
   }
   function renderKey(c) {
     const key = $('#road-key');
