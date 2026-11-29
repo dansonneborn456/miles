@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Lease Mileage</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --font: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --bg: #040609;            /* page plane */
+    --surface: #0b0f14;       /* cards and chart surface */
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --hair: rgba(255, 255, 255, .09);
+    --grid: #1c2229;
+    --axis: #2f363e;
+    --series: #3987e5;        /* your miles */
+    --context: #898781;       /* even pace, the reference line */
+    --good: #0ca30c;
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --status: var(--good);
+    --glow: 64, 240, 180;     /* northern-lights tint; follows your pace */
+    --horizon: 62%;
+    --frame: 2400 / 1050;
+    --ground: .9121;
+    --mirror: -3.85%;
+  }
+  [data-status="warning"] { --status: var(--warning); --glow: 255, 168, 64; }
+  [data-status="critical"] { --status: var(--critical); --glow: 255, 72, 72; }
+
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 var(--font); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  h1, h2, h3, p, dl, dd { margin: 0; }
+  button, input { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ───────── The stage: night sky, lake, car ───────── */
+  .stage {
+    position: relative; isolation: isolate; overflow: hidden;
+    height: 100vh; height: 100svh; min-height: 660px; max-height: 1080px;
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    padding: 0 clamp(16px, 3.2vw, 48px) clamp(14px, 2.6vh, 28px);
+    background: linear-gradient(to bottom, #010206 0%, #030812 36%, #06141e var(--horizon), #04090d var(--horizon));
+  }
+  .scene { position: absolute; pointer-events: none; }
+  .sky {
+    inset: 0 0 auto 0; height: var(--horizon); overflow: hidden; z-index: -6;
+    transform: translate3d(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -5px), 0);
+    transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+  }
+  #stars { position: absolute; animation: spin 2400s linear infinite; will-change: transform; }
+  @keyframes spin { to { transform: rotate(-360deg); } }
+  .polaris {
+    position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 6px 2px rgba(255, 255, 255, .9), 0 0 30px 9px rgba(150, 195, 255, .35);
+  }
+  .polaris::before, .polaris::after {
+    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(255, 255, 255, .85), transparent);
+  }
+  .polaris::before { width: 64px; height: 1px; }
+  .polaris::after { width: 1px; height: 64px; }
+
+  .aurora {
+    left: -5%; right: -5%; bottom: calc(100% - var(--horizon) - 1.5%); height: 44%; z-index: -5;
+    filter: blur(7px) saturate(1.2); mix-blend-mode: screen; opacity: .85;
+    transform: translate3d(calc(var(--px, 0) * -14px), 0, 0);
+    transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+  }
+  .aurora canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 100%; }
+  .a1 { animation: sway1 23s ease-in-out infinite alternate; }
+  .a2 { animation: sway2 31s ease-in-out infinite alternate; }
+  .a3 { animation: sway3 41s ease-in-out infinite alternate; }
+  @keyframes sway1 { from { transform: translateX(-2.5%) scaleY(.9); opacity: .5; } to { transform: translateX(2%) scaleY(1.12); opacity: 1; } }
+  @keyframes sway2 { from { transform: translateX(3%) scaleY(1.1); opacity: .95; } to { transform: translateX(-2%) scaleY(.88); opacity: .45; } }
+  @keyframes sway3 { from { transform: translateX(-1.5%) scaleY(1); opacity: .35; } to { transform: translateX(2.5%) scaleY(1.16); opacity: .9; } }
+
+  .glow {
+    left: 0; right: 0; top: calc(var(--horizon) - 26%); height: 52%; z-index: -4;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(var(--glow), .2), rgba(var(--glow), .05) 55%, transparent 76%);
+  }
+  .lake {
+    left: 0; right: 0; top: var(--horizon); bottom: 0; z-index: -3; overflow: hidden;
+    background:
+      radial-gradient(64% 86% at 50% 0%, rgba(var(--glow), .15), transparent 64%),
+      linear-gradient(to bottom, #07151c 0%, #050b10 32%, #030507 100%);
+  }
+  #lakeglow {
+    position: absolute; left: -5%; top: 0; width: 110%; height: 62%; opacity: .5; filter: blur(18px);
+    -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent);
+  }
+  .ridge { left: 0; width: 100%; z-index: -2; }
+  .ridge.far { top: calc(var(--horizon) - 8.6%); height: 8.8%; }
+  .ridge.near { top: calc(var(--horizon) - 3.6%); height: 3.9%; }
+  .mist {
+    left: 0; right: 0; top: calc(var(--horizon) - 16px); height: 40px; z-index: -1; filter: blur(4px);
+    background: linear-gradient(to bottom, transparent, rgba(var(--glow), .1) 46%, transparent);
+  }
+  .vignette {
+    inset: 0; z-index: -1;
+    background: radial-gradient(120% 90% at 50% 42%, transparent 52%, rgba(0, 0, 0, .6) 100%);
+  }
+
+  .bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; flex-wrap: wrap;
+    padding-top: clamp(14px, 2.4vh, 26px);
+  }
+  .bar, .kpis { width: 100%; max-width: 1500px; margin-inline: auto; }   /* keep the layout together on very wide screens */
+  .brand { font-size: 13px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .brand b { font-weight: 600; color: var(--ink); margin-right: 14px; }
+  .fresh { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
+  .fresh b { font-weight: 600; color: var(--ink); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px rgba(12, 163, 12, .22); flex: none; }
+  .dot.stale { background: var(--warning); box-shadow: 0 0 0 3px rgba(250, 178, 25, .2); }
+
+  .headline { text-align: center; padding-top: clamp(4px, 2vh, 28px); position: relative; z-index: 2; }
+  .eyebrow { font-size: clamp(12px, 1.05vw, 15px); letter-spacing: .34em; text-indent: .34em; text-transform: uppercase; color: var(--ink-2); }
+  .hero {
+    margin-top: .05em; font-size: clamp(76px, min(15.5vw, 24vh), 230px); font-weight: 300; font-stretch: 87.5%;
+    line-height: .9; letter-spacing: -.012em;
+    background: linear-gradient(180deg, #ffffff 22%, #d3dade 62%, #8e989f 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero-sub {
+    margin-top: clamp(6px, 1.3vh, 14px); display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
+    gap: 8px 16px; font-size: clamp(14px, 1.25vw, 18px); color: var(--ink-2);
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 9px; border-radius: 99px;
+    background: rgba(8, 12, 16, .6); border: 1px solid var(--hair); color: var(--ink);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  }
+  .chip svg { width: 18px; height: 18px; color: var(--status); flex: none; }
+  .notice {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 14px; border-radius: 10px;
+    background: rgba(40, 28, 8, .7); border: 1px solid rgba(250, 178, 25, .35); font-size: 14px; color: var(--ink);
+  }
+  .notice svg { width: 16px; height: 16px; color: var(--warning); flex: none; }
+
+  .car-row { container-type: size; display: grid; place-items: end center; min-height: 0; }
+  .car {
+    position: relative; width: min(100cqw, calc(100cqh * 2.2857), 1240px); aspect-ratio: var(--frame);
+    cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y;
+    transform: translate3d(calc(var(--px, 0) * 10px), 0, 0); transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+  }
+  .car.dragging { cursor: grabbing; }
+  .shot, .mirror { opacity: 0; transition: opacity .9s ease; pointer-events: none; -webkit-user-drag: none; }
+  .shot.on, .mirror.on { opacity: 1; }
+  .shot { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 26px rgba(var(--glow), .12)); }
+  .reflect {
+    position: absolute; left: 0; right: 0; top: calc(var(--ground) * 100%); height: 34%; overflow: hidden; opacity: .4;
+    filter: blur(1.5px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .45) 30%, transparent 88%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .45) 30%, transparent 88%);
+  }
+  .mirror { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: var(--frame); margin-top: var(--mirror); transform: scaleY(-1); }
+  .ground-shadow {
+    position: absolute; left: 16%; right: 16%; top: calc(var(--ground) * 100% - 2.4%); height: 5%; filter: blur(5px);
+    background: radial-gradient(closest-side, rgba(0, 0, 0, .8), rgba(0, 0, 0, .3) 62%, transparent);
+  }
+  .views { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); display: flex; align-items: center; z-index: 3; }
+  .views button { appearance: none; border: 0; background: none; padding: 13px 4px; cursor: pointer; border-radius: 6px; }
+  .views button i { display: block; width: 18px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .3); transition: width .35s, background .35s; }
+  .views button:hover i { background: rgba(255, 255, 255, .75); }
+  .views button[aria-pressed="true"] i { width: 34px; background: #fff; }
+  .views .play {
+    margin-left: 10px; padding: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22);
+    display: grid; place-items: center; color: var(--ink-2);
+  }
+  .views .play:hover { color: var(--ink); border-color: rgba(255, 255, 255, .5); }
+  .views .play svg { width: 10px; height: 10px; }
+  :focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+
+  .kpis { display: grid; grid-template-columns: 3fr minmax(220px, 1.2fr); gap: 12px; margin-top: clamp(10px, 2vh, 22px); position: relative; z-index: 2; }
+  .panel {
+    background: rgba(9, 13, 18, .6); border: 1px solid var(--hair); border-radius: 18px;
+    padding: 13px clamp(14px, 1.7vw, 26px) 15px;
+    -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+  }
+  .panel h2 { font-size: 12px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+  .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .kpi + .kpi { border-left: 1px solid var(--hair); padding-left: clamp(12px, 1.7vw, 26px); }
+  .kpi-v { font-size: clamp(30px, min(3.6vw, 6.4vh), 54px); font-weight: 600; line-height: 1.06; letter-spacing: -.01em; white-space: nowrap; }
+  .kpi-v span { font-size: .36em; font-weight: 400; letter-spacing: .02em; color: var(--ink-2); margin-left: .25em; }
+  .kpi-s { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  /* entrance: on first load only (the "intro" class is removed afterwards, so later refreshes do not replay it) */
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  @keyframes arrive { from { opacity: 0; translate: 5% 0; } }
+  .intro .headline > *, .intro .kpis > * { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+  .intro .hero { animation-delay: .08s; }
+  .intro .hero-sub { animation-delay: .22s; }
+  .intro .kpis > :nth-child(1) { animation-delay: .5s; }
+  .intro .kpis > :nth-child(2) { animation-delay: .62s; }
+  .intro .car { animation: arrive 1.5s cubic-bezier(.16, .8, .2, 1) .15s both; }
+
+  /* ───────── Below the stage ───────── */
+  main { max-width: 1240px; margin: 0 auto; padding: clamp(18px, 3.4vw, 44px) clamp(16px, 3.2vw, 48px) 28px; display: grid; gap: clamp(14px, 1.8vw, 22px); }
+  .card { background: var(--surface); border: 1px solid var(--hair); border-radius: 20px; padding: clamp(18px, 2.4vw, 32px); min-width: 0; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 28px; flex-wrap: wrap; margin-bottom: clamp(16px, 2vw, 24px); }
+  .card h2 { font-size: clamp(20px, 2vw, 26px); font-weight: 500; }
+  .card h3 { font-size: 16px; font-weight: 600; }
+  .lede { margin-top: 5px; color: var(--ink-2); font-size: 15px; max-width: 66ch; }
+
+  /* the road: a meter drawn as a road seen from above */
+  .roadwrap { position: relative; }
+  .tags { position: relative; height: 26px; }
+  .tags.below { height: 24px; }
+  .tags.two { height: 46px; }
+  .tag.up { bottom: 27px; }
+  .tag { position: absolute; bottom: 7px; white-space: nowrap; font-size: 13px; color: var(--ink-2); }
+  .tags.below .tag { bottom: auto; top: 6px; }
+  .tag b { font-weight: 600; color: var(--ink); }
+  .tag[data-align="end"] { transform: translateX(-100%); }
+  .tag[data-align="center"] { transform: translateX(-50%); }
+  .road-box { position: relative; }
+  .road {
+    position: relative; height: var(--road-h, 96px); border-radius: 10px; overflow: hidden;
+    background: linear-gradient(to bottom, #0c1015, #12171d 50%, #0c1015);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
+  }
+  .road::before, .road::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: rgba(255, 255, 255, .2); }
+  .road::before { top: 9px; }
+  .road::after { bottom: 9px; }
+  .road i { position: absolute; top: 0; bottom: 0; }
+  .road .tick { width: 1px; background: rgba(255, 255, 255, .07); }
+  .road .start { width: 3px; background: rgba(240, 239, 236, .8); }
+  .road .finish { width: 12px; background: conic-gradient(#e6e5e0 25%, #171b21 0 50%, #e6e5e0 0 75%, #171b21 0) 0 0 / 12px 12px; }
+  .road .done { background: linear-gradient(90deg, rgba(var(--fill), .08), rgba(var(--fill), .3)); transition: width 1.9s cubic-bezier(.2, .7, .2, 1); }
+  .road .beam {
+    top: 12%; bottom: 12%; width: 170px; transition: left 1.9s cubic-bezier(.2, .7, .2, 1);
+    background: radial-gradient(ellipse at 0% 50%, rgba(255, 255, 255, .22), transparent 72%);
+    clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 64%);
+  }
+  .road-over { position: absolute; inset: 0; pointer-events: none; }
+  .road-over i { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; }
+  .road-over .pace { background: var(--ink-2); }
+  .road-over .proj { background: repeating-linear-gradient(to bottom, var(--series) 0 5px, transparent 5px 9px); }
+  .topcar {
+    position: absolute; top: 50%; height: 62%; width: auto; transform: translate(-100%, -50%);
+    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .7)); transition: left 1.9s cubic-bezier(.2, .7, .2, 1);
+  }
+  .ticks { position: relative; height: 20px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ticks span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
+  .ticks span:first-child { transform: none; }
+  .ticks span.last { transform: translateX(-100%); }
+  .key { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 28px; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--hair); }
+  .key dt { display: flex; align-items: center; gap: 9px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .key dd { margin-top: 4px; font-size: 15px; color: var(--ink-2); }
+  .key dd b { font-size: 22px; font-weight: 600; color: var(--ink); margin-right: 5px; }
+  .k { width: 22px; height: 10px; flex: none; }
+
+  /* the chart */
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--ink-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; outline-offset: 6px; border-radius: 8px; }
+  .chart text { font-family: var(--font); font-size: 12px; fill: var(--muted); }
+  .chart text.strong { fill: var(--ink); }
+  .chart text.soft { fill: var(--ink-2); }
+  .tip {
+    position: absolute; top: 0; left: 0; z-index: 4; pointer-events: none; min-width: 172px; padding: 10px 12px; border-radius: 10px;
+    background: #141a21; border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); font-size: 13px;
+  }
+  .tip .when { color: var(--ink-2); margin-bottom: 6px; }
+  .tip .row { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
+  .tip .row b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .tip .row span { color: var(--muted); }
+  .tip .gap { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--hair); color: var(--ink-2); }
+  details.table { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--ink-2); font-size: 14px; width: fit-content; border-radius: 4px; }
+  summary:hover { color: var(--ink); }
+  .table-scroll { overflow-x: auto; margin-top: 12px; max-height: 340px; overflow-y: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 12px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  th { font-weight: 500; color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; position: sticky; top: 0; background: var(--surface); }
+  td { color: var(--ink-2); }
+  td.you { color: var(--ink); }
+
+  /* odometer + typing a reading */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(24px, 4vw, 64px); align-items: start; }
+  .odo { display: inline-flex; gap: 4px; margin-top: 14px; padding: 8px; border-radius: 12px; background: #06090c; border: 1px solid var(--hair); }
+  .odo span {
+    width: 38px; height: 54px; display: grid; place-items: center; border-radius: 6px; font-size: 34px; font-weight: 500;
+    background: linear-gradient(to bottom, #171c22, #0d1116 48%, #151a20); color: var(--ink);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), inset 0 -10px 12px rgba(0, 0, 0, .35);
+  }
+  .odo span.lead { color: #4a5058; }
+  .odo-unit { margin-left: 10px; font-size: 15px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+  input[type="number"] { padding: 9px 12px; width: 168px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .16); background: #06090c; }
+  .btn { padding: 9px 16px; border: 0; border-radius: 10px; background: var(--ink); color: #0b0f14; font-weight: 600; cursor: pointer; }
+  .btn.plain { background: none; color: var(--ink-2); text-decoration: underline; font-weight: 400; padding: 9px 6px; }
+  .foot { max-width: 1240px; margin: 0 auto; padding: 4px clamp(16px, 3.2vw, 48px) 48px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+  code { font-family: Consolas, "Cascadia Mono", ui-monospace, monospace; font-size: .95em; color: var(--ink-2); }
+  .empty { max-width: 560px; margin: 18vh auto; padding: 28px; text-align: center; color: var(--ink-2); }
+
+  @media (max-width: 860px) {
+    .kpis { grid-template-columns: 1fr; gap: 8px; }
+    .kpi-v span { display: block; margin: 2px 0 0; font-size: 12px; }
+    .time .kpi { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .time .kpi-v span { display: inline; margin-left: .25em; }
+    .key { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; }
+    .brand b { display: block; margin: 0 0 2px; }
+  }
+  @media (max-height: 760px) and (min-width: 861px) {
+    .panel { padding-top: 10px; padding-bottom: 11px; }
+    .kpi-s { font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage intro" id="stage" data-status="good">
+  <div class="scene sky" aria-hidden="true"><canvas id="stars"></canvas><div class="polaris" id="polaris"></div></div>
+  <div class="scene aurora" aria-hidden="true"><canvas class="a1"></canvas><canvas class="a2"></canvas><canvas class="a3"></canvas></div>
+  <div class="scene glow" aria-hidden="true"></div>
+  <div class="scene lake" aria-hidden="true"><canvas id="lakeglow"></canvas></div>
+  <svg class="scene ridge far" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#0a1822"/></svg>
+  <svg class="scene ridge near" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#050a0e"/></svg>
+  <div class="scene mist" aria-hidden="true"></div>
+  <div class="scene vignette" aria-hidden="true"></div>
+
+  <header class="bar">
+    <h1 class="brand"><b>Lease mileage</b><span id="car-name"></span></h1>
+    <div class="fresh" id="fresh"></div>
+  </header>
+
+  <section class="headline">
+    <p class="eyebrow" id="eyebrow">Miles remaining</p>
+    <p class="hero" id="hero">&nbsp;</p>
+    <div class="hero-sub"><span id="hero-sub"></span><span class="chip" id="chip" hidden></span></div>
+    <p class="notice" id="notice" hidden></p>
+  </section>
+
+  <div class="car-row">
+    <div class="car" id="car" hidden>
+      <div class="reflect" aria-hidden="true"><img class="mirror" alt=""><img class="mirror" alt=""></div>
+      <div class="ground-shadow" aria-hidden="true"></div>
+      <img class="shot" alt=""><img class="shot" alt="">
+      <div class="views" id="views" role="group" aria-label="Car view"></div>
+    </div>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="What you can drive from here"></section>
+</div>
+
+<main id="main" hidden>
+  <section class="card" id="road-card">
+    <div class="card-head">
+      <div>
+        <h2>The road to <span id="road-total"></span> miles</h2>
+        <p class="lede">Your whole allowance as one road, seen from above. The nose of the car is your odometer.</p>
+      </div>
+    </div>
+    <div class="roadwrap" id="roadwrap"></div>
+    <dl class="key" id="road-key"></dl>
+  </section>
+
+  <section class="card" id="chart-card">
+    <div class="card-head">
+      <div>
+        <h2>Miles driven over the lease</h2>
+        <p class="lede" id="chart-lede"></p>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="chart" id="chart"></div>
+    <details class="table">
+      <summary>Show the numbers as a table</summary>
+      <div class="table-scroll"><table id="chart-table"></table></div>
+    </details>
+  </section>
+
+  <section class="card split" id="odo-card">
+    <div>
+      <h2>Odometer</h2>
+      <div><span class="odo" id="odo"></span><span class="odo-unit">mi</span></div>
+      <p class="lede" id="odo-note"></p>
+    </div>
+    <div>
+      <h3>Type a reading by hand</h3>
+      <p class="lede">For when the automatic update stops working. A typed reading is used until a newer automatic one arrives.</p>
+      <form id="mform">
+        <label class="sr" for="modo">Odometer in miles</label>
+        <input id="modo" type="number" min="0" step="1" placeholder="Odometer (mi)" required>
+        <button class="btn">Use this reading</button>
+        <button type="button" class="btn plain" id="mclear" hidden>Clear typed reading</button>
+      </form>
+    </div>
+  </section>
+</main>
+<footer class="foot" id="foot"></footer>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  const DAY = 86400000, AVG_MONTH = 30.44;
+  const data = window.LEASE_DATA;
+  const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const loadedAt = Date.now();
+  // What-if previews: add ?today=2027-06-01 and/or ?odometer=9000 to the address to see
+  // the page as of another date or reading. Nothing is saved.
+  const pretend = /[?&]today=(\d{4}-\d{2}-\d{2})/.exec(location.search);
+  const pretendOdo = /[?&]odometer=(\d+(?:\.\d+)?)/.exec(location.search);
+  const clockNow = () => pretend ? new Date(pretend[1] + 'T12:00:00') : new Date();
+
+  // ───────── helpers ─────────
+  function el(tag, attrs) {
+    const node = document.createElement(tag);
+    for (const k in (attrs || {})) {
+      if (k === 'text') node.textContent = attrs[k];
+      else if (k === 'class') node.className = attrs[k];
+      else node.setAttribute(k, attrs[k]);
+    }
+    for (let i = 2; i < arguments.length; i++) if (arguments[i] != null) node.append(arguments[i]);
+    return node;
+  }
+  function svg(tag, attrs) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in (attrs || {})) node.setAttribute(k, attrs[k]);
+    for (let i = 2; i < arguments.length; i++) if (arguments[i] != null) node.append(arguments[i]);
+    return node;
+  }
+  const fmt = (n, d) => n.toLocaleString(undefined, { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const parseDay = s => { const p = s.slice(0, 10).split('-'); return new Date(+p[0], p[1] - 1, +p[2]); };
+  const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dayDiff = (a, b) => Math.round((midnight(a) - midnight(b)) / DAY);
+  const longDate = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const shortDate = d => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const monthYear = d => d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  const clock = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  function relDay(d, today) {
+    const n = dayDiff(today, d);
+    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 7 ? n + ' days ago' : 'on ' + shortDate(d);
+  }
+  function rng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const ICONS = {
+    good: 'M12 2a10 10 0 100 20 10 10 0 000-20zm-1.4 14.2l-4-4 1.6-1.6 2.4 2.4 5.2-5.2 1.6 1.6-6.8 6.8z',
+    warning: 'M12 2.5L1.5 21h21L12 2.5zm-1.1 6.9h2.2v6h-2.2v-6zm0 7.4h2.2V19h-2.2v-2.2z',
+    critical: 'M8 2h8l6 6v8l-6 6H8l-6-6V8l6-6zm2.9 5v7h2.2V7h-2.2zm0 8.6V18h2.2v-2.4h-2.2z'
+  };
+  function icon(name) {
+    return svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: ICONS[name], fill: 'currentColor' }));
+  }
+
+  if (!data) {
+    $('#stage').replaceWith(el('div', { class: 'empty' },
+      el('h1', { text: 'No data yet' }),
+      el('p', { class: 'lede', text: 'Run "python update.py" in this folder, then reload this page.' })));
+    return;
+  }
+
+  // ───────── the numbers ─────────
+  function typedReading() {
+    if (pretendOdo) return { odometer_miles: +pretendOdo[1], taken: clockNow().toISOString(), source: 'manual' };
+    try { return JSON.parse(localStorage.getItem('manualReading') || 'null'); } catch (e) { return null; }
+  }
+  function compute() {
+    const cfg = data.config, now = clockNow(), today = midnight(now);
+    const start = parseDay(cfg.lease_start), end = parseDay(cfg.lease_end);
+    const totalDays = Math.max(1, Math.round((end - start) / DAY));
+    const daysLeft = Math.max(0, Math.round((end - today) / DAY));
+    const elapsed = clamp(totalDays - daysLeft, 0, totalDays);
+    const allowance = cfg.allowance_miles, startOdo = cfg.start_odometer_miles || 0;
+
+    let reading = data.latest;
+    const typed = typedReading();
+    const usingTyped = !!(typed && (!reading || new Date(typed.taken) > new Date(reading.taken)));
+    if (usingTyped) reading = typed;
+
+    const c = {
+      now, today, start, end, totalDays, daysLeft, elapsed, allowance, startOdo, reading, typed, usingTyped,
+      lapsed: elapsed / totalDays, evenPerDay: allowance / totalDays, evenToday: allowance * elapsed / totalDays
+    };
+    if (!reading) return c;
+
+    c.taken = new Date(reading.taken);
+    c.odometer = reading.odometer_miles;
+    c.driven = Math.max(0, reading.odometer_miles - startOdo);
+    c.remaining = allowance - c.driven;
+    const left = Math.max(0, c.remaining);
+    c.perDay = daysLeft > 0 ? left / daysLeft : 0;
+    c.perWeek = Math.min(left, c.perDay * 7);
+    c.perMonth = Math.min(left, c.perDay * AVG_MONTH);
+    c.diff = c.evenToday - c.driven;                      // positive: under an even pace
+    const daysToReading = (c.taken - start) / DAY;
+    c.rate = daysToReading >= 1 ? c.driven / daysToReading : null;   // your average so far, miles a day
+    c.projected = c.rate == null ? null : c.driven + c.rate * Math.max(0, (end - c.taken) / DAY);
+    c.status = c.remaining < 0 ? 'critical' : c.diff < 0 ? 'warning' : 'good';
+    // Freshness: for a Polestar reading, the last time Polestar answered (the car may have nothing new to report).
+    c.checked = usingTyped || !data.last_success ? c.taken : new Date(data.last_success);
+    c.checkedAge = dayDiff(today, c.checked);
+    return c;
+  }
+  // Your miles over time: lease start, then one point per day that has a reading.
+  function seriesPoints(c) {
+    const byDay = new Map();
+    const all = (data.history || []).slice();
+    if (c.usingTyped) all.push(c.typed);
+    all.forEach(r => {
+      const t = new Date(r.taken);
+      if (isNaN(t) || t < c.start) return;
+      byDay.set(midnight(t).getTime(), { t: +t, v: Math.max(0, r.odometer_miles - c.startOdo), source: r.source });
+    });
+    const pts = Array.from(byDay.values()).sort((a, b) => a.t - b.t);
+    pts.unshift({ t: +c.start, v: 0, source: 'start' });
+    return pts;
+  }
+
+  // ───────── scene: stars, northern lights, ridges ─────────
+  const AURORA = {
+    good: [[70, 255, 170], [40, 205, 225], [120, 96, 255]],
+    warning: [[255, 196, 80], [255, 122, 92], [196, 72, 204]],
+    critical: [[255, 78, 78], [226, 44, 96], [124, 44, 164]]
+  };
+  let sceneState = { lapsed: 0, status: 'good' };
+
+  function drawStars(width, horizon) {
+    const canvas = $('#stars'), pole = $('#polaris');
+    const px = width * 0.76, py = horizon * 0.2;
+    const R = Math.hypot(Math.max(px, width - px), Math.max(py, horizon - py)) + 24;
+    const size = Math.ceil(R * 2);
+    const scale = Math.min(Math.min(window.devicePixelRatio || 1, 2), 4096 / size);
+    canvas.width = canvas.height = Math.round(size * scale);
+    canvas.style.width = canvas.style.height = size + 'px';
+    canvas.style.left = (px - R) + 'px';
+    canvas.style.top = (py - R) + 'px';
+    pole.style.left = px + 'px';
+    pole.style.top = py + 'px';
+    const g = canvas.getContext('2d');
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.clearRect(0, 0, size, size);
+    g.lineCap = 'round';
+    const rand = rng(11), count = Math.round(size * size / 5600);
+    // The trails are as long as the lease is old: a full circle on the last day.
+    const trail = Math.PI * 2 * clamp(sceneState.lapsed, 0, 1);
+    // Longer trails are drawn fainter, so the sky never gets busier than the numbers in front of it.
+    const trailAlpha = clamp(0.34 * Math.sqrt(0.08 / Math.max(sceneState.lapsed, 0.02)), 0.07, 0.4);
+    const tints = ['255,255,255', '255,255,255', '200,220,255', '255,226,196'];
+    for (let i = 0; i < count; i++) {
+      const r = 6 + Math.sqrt(rand()) * (R - 6), th = rand() * Math.PI * 2;
+      const mag = Math.pow(rand(), 3.4), tint = tints[Math.floor(rand() * tints.length)];
+      const w = 0.55 + mag * 1.25, alpha = 0.22 + mag * 0.78;
+      if (trail * r > 1.5) {
+        g.beginPath();
+        g.arc(R, R, r, th, th + trail);
+        g.strokeStyle = 'rgba(' + tint + ',' + (alpha * trailAlpha).toFixed(3) + ')';
+        g.lineWidth = w * 0.85;
+        g.stroke();
+      }
+      g.beginPath();
+      g.arc(R + r * Math.cos(th), R + r * Math.sin(th), w * 0.72, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(' + tint + ',' + alpha.toFixed(3) + ')';
+      g.fill();
+    }
+  }
+
+  function drawAurora(canvas, seed, palette) {
+    const w = canvas.width = 720, h = canvas.height = 280;
+    const g = canvas.getContext('2d');
+    g.clearRect(0, 0, w, h);
+    g.globalCompositeOperation = 'lighter';
+    const rand = rng(seed), TAU = Math.PI * 2;
+    const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')';
+    for (let band = 0; band < 2; band++) {
+      const base = h * (0.7 + 0.26 * rand()), a1 = h * (0.05 + 0.09 * rand()), a2 = h * (0.02 + 0.04 * rand());
+      const f1 = (0.8 + rand() * 1.4) * TAU / w, f2 = (2.6 + rand() * 3) * TAU / w, p1 = rand() * TAU, p2 = rand() * TAU;
+      const f3 = (5 + rand() * 9) * TAU / w, f4 = (15 + rand() * 22) * TAU / w, p3 = rand() * TAU, p4 = rand() * TAU;
+      const x0 = w * (0.02 + 0.3 * rand()), x1 = w * (0.66 + 0.32 * rand());
+      for (let x = 0; x < w; x += 2) {
+        const edge = smooth(x0, x0 + w * 0.16, x) * (1 - smooth(x1 - w * 0.16, x1, x));
+        if (edge < 0.01) continue;
+        const y0 = base + a1 * Math.sin(x * f1 + p1) + a2 * Math.sin(x * f2 + p2);
+        const ray = 0.55 + 0.45 * Math.sin(x * f3 + p3) * Math.sin(x * f4 + p4);
+        const tall = h * (0.24 + 0.52 * ray), a = edge * (0.14 + 0.5 * ray * ray);
+        const grad = g.createLinearGradient(0, y0, 0, y0 - tall);
+        grad.addColorStop(0, rgba(palette[0], 0));
+        grad.addColorStop(0.07, rgba(palette[0], a));
+        grad.addColorStop(0.36, rgba(palette[1], a * 0.5));
+        grad.addColorStop(1, rgba(palette[2], 0));
+        g.fillStyle = grad;
+        g.fillRect(x, y0 - tall, 2, tall + 2);
+      }
+    }
+  }
+  function drawLights(status) {
+    const canvases = Array.from(document.querySelectorAll('.aurora canvas'));
+    canvases.forEach((cv, i) => drawAurora(cv, 21 + i * 17, AURORA[status] || AURORA.good));
+    const lake = $('#lakeglow'), g = lake.getContext('2d');
+    lake.width = 720; lake.height = 200;
+    g.clearRect(0, 0, 720, 200);
+    g.save();
+    g.translate(0, 200);
+    g.scale(1, -200 / 280);          // upside down: the lights' lower edge meets the shore
+    canvases.forEach(cv => g.drawImage(cv, 0, 0));
+    g.restore();
+  }
+  function ridge(seed, rough, lift) {
+    const rand = rng(seed), n = 72, pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const v = lift + 0.26 * Math.sin(t * 8.2 + seed) + 0.15 * Math.sin(t * 19.5 + seed * 2.3) + 0.07 * Math.sin(t * 47 + seed) + (rand() - 0.5) * rough;
+      pts.push((t * 1000).toFixed(1) + ',' + (100 - clamp(v, 0.04, 1) * 100).toFixed(1));
+    }
+    return 'M0,100 L' + pts.join(' L') + ' L1000,100 Z';
+  }
+  $('.ridge.far path').setAttribute('d', ridge(3, 0.2, 0.48));
+  $('.ridge.near path').setAttribute('d', ridge(8, 0.07, 0.5));
+
+  let frame = null;   // the shared picture frame, when car pictures exist
+  function layoutScene() {
+    const stage = $('#stage'), car = $('#car');
+    const s = stage.getBoundingClientRect();
+    let horizon = s.height * 0.62;
+    if (frame && !car.hidden) {
+      const r = car.getBoundingClientRect();
+      // The horizon sits at about window height on the car, like a photo taken standing up.
+      if (r.height > 0) horizon = (r.top - s.top) + r.height * (frame.ground - 0.34);
+    }
+    horizon = Math.round(clamp(horizon, s.height * 0.3, s.height * 0.82));
+    stage.style.setProperty('--horizon', horizon + 'px');
+    drawStars(s.width, horizon);
+  }
+
+  // ───────── the car: five views, fading from one to the next ─────────
+  const VIEW_NAMES = { 0: 'side', 1: 'front three-quarter', 2: 'front', 3: 'rear three-quarter', 4: 'rear' };
+  const VIEW_ORDER = [2, 1, 0, 3, 4];           // walking around the car, nose to tail
+  function setupCar() {
+    const car = data.car, box = $('#car');
+    if (!car || !car.frame || !car.views || !car.views.length) return;
+    const views = VIEW_ORDER.map(a => car.views.find(v => v.angle === a)).filter(Boolean);
+    if (!views.length) return;
+    frame = car.frame;
+    box.style.setProperty('--frame', frame.width + ' / ' + frame.height);
+    box.style.setProperty('--ground', frame.ground);
+    box.style.setProperty('--mirror', (-(1 - frame.ground) * frame.height / frame.width * 100) + '%');
+    box.hidden = false;
+
+    const shots = Array.from(box.querySelectorAll('.shot')), mirrors = Array.from(box.querySelectorAll('.mirror'));
+    const name = car.model || 'The car';
+    const bar = $('#views');
+    let current = -1, front = 0, direction = 1, playing = !calm, timer = 0, holdUntil = 0;
+
+    const buttons = views.map((v, i) => {
+      const label = VIEW_NAMES[v.angle].charAt(0).toUpperCase() + VIEW_NAMES[v.angle].slice(1) + ' view';
+      const b = el('button', { type: 'button', 'aria-pressed': 'false', title: label, 'aria-label': label }, el('i'));
+      b.addEventListener('click', () => { show(i); hold(); });
+      bar.append(b);
+      return b;
+    });
+    const playBtn = el('button', { type: 'button', class: 'play' });
+    function paintPlay() {
+      playBtn.textContent = '';
+      playBtn.append(svg('svg', { viewBox: '0 0 10 10', 'aria-hidden': 'true' },
+        svg('path', { d: playing ? 'M1 0h3v10H1zM6 0h3v10H6z' : 'M1.5 0l8 5-8 5z', fill: 'currentColor' })));
+      playBtn.setAttribute('aria-label', playing ? 'Stop the car turning' : 'Let the car turn');
+      playBtn.title = playing ? 'Pause' : 'Play';
+    }
+    playBtn.addEventListener('click', () => { playing = !playing; holdUntil = 0; paintPlay(); });
+    if (views.length > 1) { bar.append(playBtn); paintPlay(); }
+
+    function show(i) {
+      i = clamp(i, 0, views.length - 1);
+      if (i === current) return;
+      if (current >= 0) direction = i > current ? 1 : -1;
+      current = i;
+      const v = views[i], next = 1 - front, img = shots[next], mir = mirrors[next];
+      buttons.forEach((b, n) => b.setAttribute('aria-pressed', n === i ? 'true' : 'false'));
+      let swapped = false;
+      const swap = () => {
+        if (swapped || current !== i) return;
+        swapped = true;
+        shots[front].classList.remove('on'); mirrors[front].classList.remove('on');
+        img.classList.add('on'); mir.classList.add('on');
+        front = next;
+      };
+      // Fade once the picture has loaded. decode() avoids a hitch but can stall in a
+      // background tab, so it only gets a short head start.
+      const loaded = () => {
+        if (img.decode) img.decode().then(swap, swap);
+        setTimeout(swap, 300);
+      };
+      img.onload = loaded;
+      img.onerror = swap;
+      img.alt = name + ', ' + VIEW_NAMES[v.angle] + ' view';
+      img.src = v.file;
+      mir.src = v.file;
+      if (img.complete && img.naturalWidth) loaded();
+    }
+    function step() {
+      if (views.length < 2) return;
+      if (current + direction > views.length - 1 || current + direction < 0) direction = -direction;
+      show(current + direction);
+    }
+    function hold() { holdUntil = Date.now() + 20000; }
+    timer = setInterval(() => {
+      if (!playing || document.hidden || Date.now() < holdUntil || box.matches(':hover') || box.contains(document.activeElement)) return;
+      step();
+    }, 7000);
+
+    // drag sideways to walk around the car
+    let dragX = null;
+    box.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      dragX = e.clientX; box.classList.add('dragging');
+      try { box.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    box.addEventListener('pointermove', e => {
+      if (dragX == null) return;
+      const dx = e.clientX - dragX;
+      if (Math.abs(dx) > 70) { show(current + (dx < 0 ? 1 : -1)); dragX = e.clientX; hold(); }
+    });
+    const drop = () => { dragX = null; box.classList.remove('dragging'); };
+    box.addEventListener('pointerup', drop);
+    box.addEventListener('pointercancel', drop);
+
+    show(Math.max(0, views.findIndex(v => v.angle === 1)));
+    views.forEach(v => { const pre = new Image(); pre.src = v.file; });
+  }
+
+  // ───────── stage text ─────────
+  let counted = false;
+  function countTo(node, from, to) {
+    if (calm || counted) { node.textContent = fmt(to); return; }
+    counted = true;
+    const t0 = performance.now(), ms = 1500;
+    let done = false;
+    // Frames stop in a background tab but timers do not, so a timer guarantees the true figure.
+    setTimeout(() => { done = true; node.textContent = fmt(to); }, ms + 150);
+    (function tick(now) {
+      if (done) return;
+      const p = clamp((now - t0) / ms, 0, 1), e = 1 - Math.pow(1 - p, 4);
+      node.textContent = fmt(Math.round(from + (to - from) * e));
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  function kpi(value, unit, sub) {
+    return el('div', { class: 'kpi' },
+      el('div', { class: 'kpi-v' }, value, el('span', { text: unit })),
+      sub ? el('div', { class: 'kpi-s', text: sub }) : null);
+  }
+  function renderStage(c) {
+    const stage = $('#stage');
+    $('#car-name').textContent = data.car && data.car.model ? data.car.model + (data.car.model_year ? ' · ' + data.car.model_year : '') : '';
+    const hero = $('#hero'), sub = $('#hero-sub'), chip = $('#chip'), fresh = $('#fresh'), notice = $('#notice'), kpis = $('#kpis');
+    fresh.textContent = ''; chip.textContent = ''; kpis.textContent = ''; notice.textContent = '';
+    notice.hidden = true;
+
+    if (!c.reading) {
+      hero.textContent = '—';
+      sub.textContent = 'No odometer reading yet. Fill in credentials.env and run update.py, or type a reading below.';
+      chip.hidden = true;
+      return;
+    }
+    stage.dataset.status = c.status;
+    const over = c.remaining < 0;
+    $('#eyebrow').textContent = over ? 'Miles over your allowance' : 'Miles remaining';
+    hero.setAttribute('aria-label', fmt(Math.abs(c.remaining)) + (over ? ' miles over your allowance' : ' miles remaining'));
+    countTo(hero, over ? 0 : c.allowance, Math.abs(c.remaining));
+    sub.textContent = 'of ' + fmt(c.allowance) + ' mi allowance · ' + fmt(c.driven) + ' driven';
+
+    chip.hidden = false;
+    chip.append(icon(c.status), el('span', {
+      text: over ? fmt(-c.remaining) + ' mi over your allowance'
+        : fmt(Math.abs(c.diff)) + (c.diff >= 0 ? ' mi under an even pace' : ' mi over an even pace')
+    }));
+
+    const stale = c.checkedAge > 2;
+    fresh.append(el('span', { class: 'dot' + (stale || data.last_error ? ' stale' : '') }),
+      el('span', null, 'Odometer ', el('b', { text: fmt(c.odometer) + ' mi' }),
+        ' · ' + (c.usingTyped ? 'typed ' : 'checked ') + relDay(c.checked, c.today) + (c.checkedAge <= 1 ? ' at ' + clock(c.checked) : '')));
+    if (data.last_error && !c.usingTyped) {
+      notice.hidden = false;
+      notice.append(icon('warning'), el('span', { text: 'The last automatic update did not reach Polestar. Showing the reading checked ' + relDay(c.checked, c.today) + '.' }));
+    } else if (stale) {
+      notice.hidden = false;
+      notice.append(icon('warning'), el('span', { text: 'No fresh reading since ' + shortDate(c.checked) + ', so these numbers may be optimistic.' }));
+    }
+
+    const soFar = n => c.rate == null ? '' : "you've averaged " + fmt(n, n < 100 ? 1 : 0);
+    if (c.daysLeft > 0) {
+      kpis.append(
+        el('div', { class: 'panel' },
+          el('h2', { text: over ? 'You are over the allowance' : 'From today you can average' }),
+          el('div', { class: 'kpi-row' },
+            kpi(fmt(c.perDay, 1), 'mi / day', soFar(c.rate)),
+            kpi(fmt(c.perWeek), 'mi / week', soFar(c.rate * 7)),
+            kpi(fmt(c.perMonth), 'mi / month', soFar(c.rate * AVG_MONTH)))),
+        el('div', { class: 'panel time' },
+          el('h2', { text: 'Time left' }),
+          kpi(fmt(c.daysLeft), c.daysLeft === 1 ? 'day' : 'days', fmt(c.daysLeft / AVG_MONTH, 1) + ' months · ends ' + longDate(c.end))));
+    } else {
+      kpis.append(el('div', { class: 'panel' },
+        el('h2', { text: 'The lease has ended' }),
+        kpi(fmt(Math.abs(c.remaining)), over ? 'mi over' : 'mi unused', 'ended ' + longDate(c.end))));
+    }
+  }
+
+  // ───────── the road ─────────
+  const FILL = { good: '57, 135, 229', warning: '250, 178, 25', critical: '208, 59, 59' };
+  let roadShown = false;
+  function renderRoad(c) {
+    const wrap = $('#roadwrap'), key = $('#road-key');
+    wrap.textContent = ''; key.textContent = '';
+    $('#road-total').textContent = fmt(c.allowance);
+    const W = wrap.clientWidth;
+    if (!W || !c.reading) return;
+    const top = data.car && data.car.top, small = W < 620;
+    const roadH = small ? 66 : 96, carH = roadH * 0.62, carL = carH * (top ? top.width / top.height : 2.25);
+    const x0 = Math.round(carL + (small ? 10 : 18)), x1 = W - (small ? 14 : 24);
+    const xOf = mi => x0 + (x1 - x0) * clamp(mi / c.allowance, 0, 1);
+    const nose = xOf(c.driven), paceX = xOf(c.evenToday);
+    const proj = c.projected != null && c.daysLeft > 0 ? c.projected : null;
+
+    const above = el('div', { class: 'tags' }), below = el('div', { class: 'tags below' });
+    const road = el('div', { class: 'road' }), over = el('div', { class: 'road-over' });
+    road.style.setProperty('--road-h', roadH + 'px');
+    road.style.setProperty('--fill', FILL[c.status]);
+    const step = c.allowance / 9 > 2500 ? 5000 : c.allowance / 9 > 1000 ? 2500 : 1000;
+    for (let v = step; v < c.allowance; v += step) {
+      const t = el('i', { class: 'tick' }); t.style.left = xOf(v) + 'px'; road.append(t);
+    }
+    const done = el('i', { class: 'done' }), beam = el('i', { class: 'beam' });
+    const startLine = el('i', { class: 'start' }), finish = el('i', { class: 'finish' });
+    done.style.left = x0 + 'px'; startLine.style.left = (x0 - 3) + 'px'; finish.style.left = x1 + 'px';
+    road.append(done, beam, startLine, finish);
+
+    const paceMark = el('i', { class: 'pace' }); paceMark.style.left = paceX + 'px'; over.append(paceMark);
+    if (proj != null) { const m = el('i', { class: 'proj' }); m.style.left = xOf(proj) + 'px'; over.append(m); }
+    let carEl;
+    if (top) {
+      carEl = el('img', { class: 'topcar', src: top.file, alt: '' });
+      carEl.style.height = carH + 'px';
+      over.append(carEl);
+    } else {
+      carEl = el('i', { class: 'proj' }); carEl.style.background = 'var(--series)'; over.append(carEl);
+    }
+    const park = x => { carEl.style.left = x + 'px'; beam.style.left = x + 'px'; done.style.width = Math.max(0, x - x0) + 'px'; };
+
+    // tags: "you" ends at the nose, the others start at their line unless that would run off the card
+    const you = el('span', { class: 'tag', 'data-align': 'end' }, 'You ', el('b', { text: fmt(c.driven) + ' mi' }));
+    you.style.left = nose + 'px';
+    above.append(you);
+    let projTag = null;
+    if (proj != null) {
+      projTag = el('span', { class: 'tag', 'data-align': 'start' }, 'On course for ', el('b', { text: fmt(proj) + ' mi' }));
+      projTag.style.left = (xOf(proj) + 2) + 'px';
+      above.append(projTag);
+    }
+    const paceTag = el('span', { class: 'tag', 'data-align': 'center' }, 'Even pace today ', el('b', { text: fmt(c.evenToday) + ' mi' }));
+    below.append(paceTag);
+
+    const ticks = el('div', { class: 'ticks' });
+    wrap.append(above, el('div', { class: 'road-box' }, road, over), ticks, below);
+
+    // tick labels: always the two ends, plus round numbers that do not crowd a neighbour
+    const labels = [{ v: 0, x: x0 }];
+    const gap = small ? 58 : 76;
+    const labelStep = c.allowance / 5 >= 4000 ? 5000 : c.allowance / 5 >= 2000 ? 2500 : 1000;
+    for (let v = labelStep; v < c.allowance; v += labelStep) {
+      const x = xOf(v);
+      if (x - labels[labels.length - 1].x >= gap && x1 - x >= gap) labels.push({ v, x });
+    }
+    labels.forEach((l, i) => { const s = el('span', { text: i === 0 ? '0 mi' : fmt(l.v) }); s.style.left = l.x + 'px'; ticks.append(s); });
+    const lastTick = el('span', { class: 'last', text: fmt(c.allowance) + ' mi' }); lastTick.style.left = (x1 + 12) + 'px'; ticks.append(lastTick);
+
+    // keep tags inside the card
+    const half = paceTag.offsetWidth / 2;
+    paceTag.style.left = clamp(paceX, half, W - half) + 'px';
+    if (you.offsetWidth > nose) { you.dataset.align = 'start'; you.style.left = '0px'; }
+    if (projTag && xOf(proj) + 2 + projTag.offsetWidth > W) { projTag.dataset.align = 'end'; projTag.style.left = (xOf(proj) - 2) + 'px'; }
+    if (projTag && c.daysLeft < 14) projTag.hidden = true;
+    if (projTag && !projTag.hidden) {
+      // if the two tags above the road would touch, lift the projection onto its own line
+      const a = you.getBoundingClientRect(), b = projTag.getBoundingClientRect();
+      if (a.right + 10 > b.left && b.right + 10 > a.left) { above.classList.add('two'); projTag.classList.add('up'); }
+    }
+
+    // drive up from the start line the first time the road is seen
+    if (calm || roadShown) park(nose);
+    else {
+      park(x0);
+      const go = () => { roadShown = true; requestAnimationFrame(() => requestAnimationFrame(() => park(nose))); };
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { threshold: 0.4 });
+        io.observe(wrap);
+      } else go();
+    }
+
+    const row = (cls, label, value, text) => el('div', null,
+      el('dt', null, keyLine(cls), label), el('dd', null, el('b', { text: value }), text));
+    key.append(
+      row('you', 'You', fmt(c.driven) + ' mi', 'driven · ' + fmt(c.driven / c.allowance * 100, 1) + '% of your allowance'),
+      row('pace', 'Even pace', fmt(c.evenToday) + ' mi', 'by today · ' + fmt(c.lapsed * 100, 1) + '% of the lease has passed'));
+    if (proj != null) {
+      const spare = c.allowance - proj;
+      key.append(row('proj', 'On course for', fmt(proj) + ' mi',
+        'at lease end, ' + fmt(Math.abs(spare)) + (spare >= 0 ? ' under' : ' over') + ' · if you keep averaging ' + fmt(c.rate, 1) + ' mi a day'));
+    }
+  }
+  function keyLine(kind) {
+    const line = { x1: 1, y1: 5, x2: 21, y2: 5, 'stroke-width': 2, 'stroke-linecap': 'round' };
+    if (kind === 'you') line.stroke = 'var(--series)';
+    if (kind === 'pace') line.stroke = 'var(--context)';
+    if (kind === 'proj') { line.stroke = 'var(--series)'; line['stroke-dasharray'] = '4 4'; }
+    return svg('svg', { class: 'k', viewBox: '0 0 22 10', 'aria-hidden': 'true' }, svg('line', line));
+  }
+
+  // ───────── the chart ─────────
+  function tickStep(top) {
+    const steps = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000];
+    return steps.find(s => top / s <= 5.5) || steps[steps.length - 1];
+  }
+  function renderChart(c) {
+    const host = $('#chart'), legend = $('#legend'), table = $('#chart-table');
+    host.textContent = ''; legend.textContent = ''; table.textContent = '';
+    const W = host.clientWidth;
+    if (!W || !c.reading) return;
+    const small = W < 560, H = small ? 250 : 330;
+    const m = { l: 38, r: small ? 10 : 16, t: 28, b: 30 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const pts = seriesPoints(c), last = pts[pts.length - 1];
+    const t0 = +c.start, t1 = +c.end;
+    const proj = c.projected != null && c.daysLeft > 0 && last.t < t1 ? { t: t1, v: c.projected } : null;
+    const topV = Math.max(c.allowance, proj ? proj.v : 0, last.v);
+    const step = tickStep(topV), yMax = Math.max(step, Math.ceil(topV * 1.04 / step) * step);
+    const X = t => m.l + clamp((t - t0) / (t1 - t0), 0, 1) * iw;
+    const Y = v => m.t + ih - (v / yMax) * ih;
+    const paceAt = t => c.allowance * clamp((t - t0) / (t1 - t0), 0, 1);
+    // For a named day, count whole days as the headline does (clock changes would otherwise shift it by a mile).
+    const paceOnDay = t => c.allowance * clamp(Math.round((midnight(new Date(t)) - t0) / DAY) / c.totalDays, 0, 1);
+    const compact = yMax >= 10000;
+
+    $('#chart-lede').textContent = 'The grey line spreads your ' + fmt(c.allowance) + ' miles evenly across the lease (' +
+      fmt(c.evenPerDay, 1) + ' a day). Stay under it and you finish with miles to spare.';
+    legend.append(
+      el('span', null, keyLine('you'), 'You'),
+      el('span', null, keyLine('pace'), 'Even pace'),
+      proj ? el('span', null, keyLine('proj'), 'On course, at your average so far') : null);
+
+    const root = svg('svg', {
+      viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, tabindex: 0, role: 'img',
+      'aria-label': 'Line chart of miles driven against an even pace. You have driven ' + fmt(c.driven) +
+        ' miles; an even pace would be ' + fmt(c.evenToday) + ' miles by today. Use the arrow keys to read values by date.'
+    });
+    host.append(root);   // in the page from the start, so labels can be measured
+
+    // grid and y labels
+    for (let v = 0; v <= yMax + 1; v += step) {
+      root.append(svg('line', { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? 'var(--axis)' : 'var(--grid)', 'stroke-width': 1 }));
+      const label = svg('text', { x: m.l - 8, y: Y(v) + 4, 'text-anchor': 'end' });
+      label.textContent = v === 0 ? '0' : compact ? (v / 1000) + 'K' : fmt(v);
+      root.append(label);
+    }
+    // x labels: both ends, plus each January and July that fits
+    const xt = [{ t: t0, anchor: 'start' }];
+    for (let y = c.start.getFullYear(); y <= c.end.getFullYear(); y++) {
+      [0, 6].forEach(mo => { const d = +new Date(y, mo, 1); if (d > t0 && d < t1) xt.push({ t: d, anchor: 'middle' }); });
+    }
+    xt.push({ t: t1, anchor: 'end' });
+    const need = small ? 64 : 84;
+    let lastX = -Infinity;
+    xt.forEach((tick, i) => {
+      const x = X(tick.t), isEnd = i === xt.length - 1;
+      if (!isEnd && (x - lastX < need || X(t1) - x < need)) return;
+      lastX = x;
+      const label = svg('text', { x: x, y: H - 8, 'text-anchor': tick.anchor });
+      label.textContent = monthYear(new Date(tick.t));
+      root.append(label);
+      if (tick.anchor === 'middle') root.append(svg('line', { x1: x, x2: x, y1: m.t + ih, y2: m.t + ih + 4, stroke: 'var(--axis)', 'stroke-width': 1 }));
+    });
+
+    // the allowance, as a labelled ceiling
+    root.append(svg('line', { x1: m.l, x2: W - m.r, y1: Y(c.allowance), y2: Y(c.allowance), stroke: '#55606b', 'stroke-width': 1 }));
+    const cap = svg('text', { x: W - m.r, y: Y(c.allowance) - 7, 'text-anchor': 'end', class: 'soft' });
+    cap.textContent = fmt(c.allowance) + ' mi allowance';
+    root.append(cap);
+
+    // today
+    const nowT = clamp(+c.now, t0, t1), nowX = X(nowT);
+    root.append(svg('line', { x1: nowX, x2: nowX, y1: m.t - 8, y2: m.t + ih, stroke: 'var(--axis)', 'stroke-width': 1 }));
+    // the label rides above the plot, clear of the allowance label, and flips sides near the right edge
+    const flip = nowX + 130 > W;
+    const todayLabel = svg('text', { x: nowX + (flip ? -6 : 6), y: m.t - 12, 'text-anchor': flip ? 'end' : 'start', class: 'strong' });
+    todayLabel.textContent = 'Today · ' + fmt(c.driven) + ' mi';
+    root.append(todayLabel);
+
+    // lines
+    const path = points => points.map((p, i) => (i ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' ');
+    root.append(svg('path', { d: path([{ t: t0, v: 0 }, { t: t1, v: c.allowance }]), fill: 'none', stroke: 'var(--context)', 'stroke-width': 2, 'stroke-linecap': 'round' }));
+    if (proj) {
+      root.append(svg('path', { d: path([last, proj]), fill: 'none', stroke: 'var(--series)', 'stroke-width': 2, 'stroke-dasharray': '5 6', 'stroke-linecap': 'round' }));
+      root.append(svg('circle', { cx: X(proj.t), cy: Y(proj.v), r: 4, fill: 'var(--surface)', stroke: 'var(--series)', 'stroke-width': 2 }));
+      if (Math.abs(Y(proj.v) - Y(c.allowance)) > 26) {
+        const end = svg('text', { x: W - m.r - 10, y: Y(proj.v) - 10, 'text-anchor': 'end', class: 'soft' });
+        end.textContent = 'On course for ' + fmt(proj.v) + ' mi';
+        root.append(end);
+        // On a narrow chart the even-pace line can run through this label; the legend and the road say it too.
+        const right = W - m.r - 10, left = right - end.getComputedTextLength() - 6;
+        const paceY = x => Y(c.allowance * clamp((x - m.l) / iw, 0, 1));
+        const lo = Math.min(paceY(left), paceY(right)), hi = Math.max(paceY(left), paceY(right));
+        if (hi >= Y(proj.v) - 26 && lo <= Y(proj.v) - 4) end.remove();
+      }
+    }
+    root.append(svg('path', { d: path(pts), fill: 'none', stroke: 'var(--series)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    root.append(svg('circle', { cx: X(last.t), cy: Y(last.v), r: 5, fill: 'var(--series)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+
+    // hover and keyboard: a crosshair that snaps to the day
+    const cross = svg('g', { visibility: 'hidden' },
+      svg('line', { y1: m.t, y2: m.t + ih, stroke: '#6b7682', 'stroke-width': 1 }),
+      svg('circle', { r: 4.5, fill: 'var(--context)', stroke: 'var(--surface)', 'stroke-width': 2 }),
+      svg('circle', { r: 4.5, fill: 'var(--series)', stroke: 'var(--surface)', 'stroke-width': 2 }));
+    root.append(cross);
+    const hit = svg('rect', { x: m.l, y: m.t - 8, width: iw, height: ih + 16, fill: 'transparent' });
+    root.append(hit);
+    const tip = el('div', { class: 'tip', hidden: '' });
+    host.append(tip);
+
+    const byDay = new Map(pts.map(p => [midnight(new Date(p.t)).getTime(), p]));
+    function youAt(t) {
+      if (t <= last.t) {
+        for (let i = 1; i < pts.length; i++) {
+          if (t <= pts[i].t) { const a = pts[i - 1], b = pts[i]; return a.v + (b.v - a.v) * (t - a.t) / Math.max(1, b.t - a.t); }
+        }
+        return last.v;
+      }
+      return proj ? last.v + (proj.v - last.v) * (t - last.t) / (proj.t - last.t) : null;
+    }
+    let cursor = null;
+    function point(t) {
+      const day = midnight(new Date(clamp(t, t0, t1))).getTime();
+      const reading = byDay.get(day);
+      const at = reading ? reading.t : clamp(day, t0, t1);
+      const you = reading ? reading.v : youAt(at), pace = paceOnDay(day), ahead = at > last.t;
+      cursor = day;
+      const x = X(at);
+      cross.setAttribute('visibility', 'visible');
+      cross.children[0].setAttribute('x1', x); cross.children[0].setAttribute('x2', x);
+      cross.children[1].setAttribute('cx', x); cross.children[1].setAttribute('cy', Y(pace));
+      cross.children[2].setAttribute('cx', x); cross.children[2].setAttribute('cy', you == null ? -99 : Y(you));
+      tip.textContent = '';
+      tip.append(el('div', { class: 'when', text: longDate(new Date(at)) }));
+      if (you != null) tip.append(el('div', { class: 'row' }, keyLine(ahead ? 'proj' : 'you'), el('b', { text: fmt(you) + ' mi' }), el('span', { text: ahead ? 'on course' : 'you' })));
+      tip.append(el('div', { class: 'row' }, keyLine('pace'), el('b', { text: fmt(pace) + ' mi' }), el('span', { text: 'even pace' })));
+      if (you != null) tip.append(el('div', { class: 'gap', text: fmt(Math.abs(pace - you)) + (pace - you >= 0 ? ' mi under pace' : ' mi over pace') }));
+      tip.hidden = false;
+      const tw = tip.offsetWidth, th = tip.offsetHeight;
+      const left = x + 14 + tw > W ? x - 14 - tw : x + 14;
+      const topPx = clamp(Y(Math.max(pace, you || 0)) - th - 12, 0, H - th);
+      tip.style.transform = 'translate(' + Math.max(0, left) + 'px,' + topPx + 'px)';
+    }
+    function hide() { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; cursor = null; }
+    const fromEvent = e => { const r = root.getBoundingClientRect(); return t0 + clamp((e.clientX - r.left - m.l) / iw, 0, 1) * (t1 - t0); };
+    hit.addEventListener('pointermove', e => point(fromEvent(e)));
+    hit.addEventListener('pointerdown', e => point(fromEvent(e)));
+    hit.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+    root.addEventListener('focus', () => { if (cursor == null) point(last.t); });
+    root.addEventListener('blur', hide);
+    root.addEventListener('keydown', e => {
+      const jump = { ArrowLeft: -7, ArrowRight: 7, PageUp: -30, PageDown: 30 }[e.key];
+      if (jump) { point((cursor == null ? last.t : cursor) + jump * DAY); e.preventDefault(); }
+      else if (e.key === 'Home') { point(t0); e.preventDefault(); }
+      else if (e.key === 'End') { point(t1); e.preventDefault(); }
+      else if (e.key === 'Escape') hide();
+    });
+
+    // the same numbers as a table
+    const head = el('tr');
+    ['Date', 'You (mi)', 'Even pace (mi)', 'Gap (mi)'].forEach(h => head.append(el('th', { scope: 'col', text: h })));
+    table.append(el('thead', null, head));
+    const body = el('tbody');
+    const line = (label, t, v) => {
+      const pace = paceOnDay(t), gap = pace - v;
+      body.append(el('tr', null, el('td', { text: label }), el('td', { class: 'you', text: fmt(v) }),
+        el('td', { text: fmt(pace) }), el('td', { text: Math.abs(gap) < 0.5 ? 'on pace' : fmt(Math.abs(gap)) + (gap > 0 ? ' under' : ' over') })));
+    };
+    // newest first: where you are heading, each reading, then the day the lease began
+    if (proj) line(longDate(c.end) + ' · on course', proj.t, proj.v);
+    pts.slice().reverse().forEach(p => line(longDate(new Date(p.t)) + (p.source === 'start' ? ' · lease start' : p.source === 'manual' ? ' · typed' : ''), p.t, p.v));
+    table.append(body);
+  }
+
+  // ───────── odometer card and footer ─────────
+  function renderOdo(c) {
+    const odo = $('#odo'), note = $('#odo-note'), foot = $('#foot');
+    odo.textContent = ''; note.textContent = ''; foot.textContent = '';
+    $('#mclear').hidden = !c.typed;
+    if (c.reading) {
+      const digits = String(Math.round(c.odometer)).padStart(6, '0');
+      const firstReal = digits.search(/[1-9]/);
+      digits.split('').forEach((d, i) => odo.append(el('span', { class: firstReal < 0 || i < firstReal ? 'lead' : '', text: d })));
+      odo.setAttribute('role', 'img');
+      odo.setAttribute('aria-label', 'Odometer ' + fmt(c.odometer) + ' miles');
+      if (c.usingTyped) note.textContent = 'Typed by hand ' + relDay(c.taken, c.today) + ' at ' + clock(c.taken) + '.';
+      else {
+        note.textContent = 'Read from Polestar ' + relDay(c.checked, c.today) + ' at ' + clock(c.checked) +
+          '. The car last reported ' + relDay(c.taken, c.today) + ' at ' + clock(c.taken) + '.';
+      }
+      if (data.last_error) note.append(el('span', { text: ' Last update problem: ' + data.last_error }));
+    } else {
+      note.textContent = 'No reading yet.';
+    }
+    foot.append(
+      el('p', null, 'Lease: ' + longDate(c.start) + ' to ' + longDate(c.end) + ', ' + fmt(c.allowance) + ' miles. Change these in config.json, then run ',
+        el('code', { text: 'python update.py --rebuild' }), '.'),
+      el('p', { text: 'About the sky: the northern lights are green while you are under an even pace and turn amber if you go over it. The star trails grow with the lease and close into full circles on the last day.' }));
+  }
+
+  // ───────── putting it together ─────────
+  let lastStatus = null;
+  function render() {
+    const c = compute();
+    renderStage(c);
+    $('#main').hidden = false;
+    renderRoad(c);
+    renderChart(c);
+    renderOdo(c);
+    sceneState = { lapsed: c.lapsed, status: c.status || 'good' };
+    if (sceneState.status !== lastStatus) { lastStatus = sceneState.status; drawLights(lastStatus); }
+    layoutScene();
+  }
+
+  setupCar();
+  render();
+  setTimeout(() => $('#stage').classList.remove('intro'), 2800);
+
+  $('#mform').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = parseFloat($('#modo').value);
+    if (isNaN(v)) return;
+    try { localStorage.setItem('manualReading', JSON.stringify({ odometer_miles: v, taken: new Date().toISOString(), source: 'manual' })); } catch (err) {}
+    $('#modo').value = '';
+    render();
+  });
+  $('#mclear').addEventListener('click', () => { try { localStorage.removeItem('manualReading'); } catch (err) {} render(); });
+
+  let resizeTimer = 0, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (window.innerWidth !== lastWidth) { lastWidth = window.innerWidth; render(); }
+      else if (window.innerHeight !== lastHeight) layoutScene();
+      lastHeight = window.innerHeight;
+    }, 150);
+  });
+  window.addEventListener('load', layoutScene);
+
+  // a little depth: sky and car drift apart as the pointer moves
+  if (!calm) {
+    const stage = $('#stage');
+    let queued = false;
+    stage.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        const r = stage.getBoundingClientRect();
+        stage.style.setProperty('--px', ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3));
+        stage.style.setProperty('--py', ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3));
+      });
+    });
+  }
+
+  // stay current: new day, new averages; after a long sleep, pick up the morning's reading
+  setInterval(render, 60 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (Date.now() - loadedAt > 3 * 60 * 60 * 1000) location.reload();
+    else render();
+  });
+})();
+</script>
+</body>
+</html>
