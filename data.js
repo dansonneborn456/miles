@@ -28,23 +28,53 @@ window.LEASE_DATA = {
   "views": [
    {
     "angle": 0,
-    "file": "car/web/view-0.webp"
+    "file": "car/web/view-0.webp",
+    "box": [
+     0.0441,
+     0.1447,
+     0.9559,
+     0.9121
+    ]
    },
    {
     "angle": 1,
-    "file": "car/web/view-1.webp"
+    "file": "car/web/view-1.webp",
+    "box": [
+     0.1424,
+     0.0907,
+     0.8576,
+     0.9121
+    ]
    },
    {
     "angle": 2,
-    "file": "car/web/view-2.webp"
+    "file": "car/web/view-2.webp",
+    "box": [
+     0.2269,
+     0.0344,
+     0.7731,
+     0.9121
+    ]
    },
    {
     "angle": 3,
-    "file": "car/web/view-3.webp"
+    "file": "car/web/view-3.webp",
+    "box": [
+     0.0452,
+     0.1179,
+     0.9548,
+     0.9121
+    ]
    },
    {
     "angle": 4,
-    "file": "car/web/view-4.webp"
+    "file": "car/web/view-4.webp",
+    "box": [
+     0.248,
+     0.0239,
+     0.752,
+     0.9121
+    ]
    }
   ],
   "frame": {

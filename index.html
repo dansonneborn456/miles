@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
 <title>Lease Mileage</title>
 <style>
   :root {
@@ -44,11 +45,11 @@
   [hidden] { display: none !important; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  /* ───────── The stage: night sky, lake, car ───────── */
+  /* ───────── The stage: night sky, lake, and the road with the car on it ───────── */
   .stage {
     position: relative; isolation: isolate; overflow: hidden;
     height: 100vh; height: 100svh; min-height: 660px; max-height: 1080px;
-    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto;   /* bar, headline, road, its labels, figures */
     padding: 0 clamp(16px, 3.2vw, 48px) clamp(14px, 2.6vh, 28px);
     background: linear-gradient(to bottom, #010206 0%, #030812 36%, #06141e var(--horizon), #04090d var(--horizon));
   }
@@ -74,7 +75,7 @@
 
   .aurora {
     left: -5%; right: -5%; bottom: calc(100% - var(--horizon) - 1.5%); height: 44%; z-index: -5;
-    filter: blur(7px) saturate(1.2); mix-blend-mode: screen; opacity: .85;
+    filter: blur(7px) saturate(1.2); mix-blend-mode: screen; opacity: .85; transform-origin: 50% 100%;
     transform: translate3d(calc(var(--px, 0) * -14px), 0, 0);
     transition: transform .6s cubic-bezier(.2, .7, .2, 1);
   }
@@ -116,7 +117,7 @@
     display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; flex-wrap: wrap;
     padding-top: clamp(14px, 2.4vh, 26px);
   }
-  .bar, .kpis { width: 100%; max-width: 1500px; margin-inline: auto; }   /* keep the layout together on very wide screens */
+  .bar, .kpis, .drive, .axis { width: 100%; max-width: 1500px; margin-inline: auto; }   /* keep the layout together on very wide screens */
   .brand { font-size: 13px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
   .brand b { font-weight: 600; color: var(--ink); margin-right: 14px; }
   .fresh { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--ink-2); }
@@ -129,7 +130,10 @@
   .hero {
     margin-top: .05em; font-size: clamp(76px, min(15.5vw, 24vh), 230px); font-weight: 300; font-stretch: 87.5%;
     line-height: .9; letter-spacing: -.012em;
-    background: linear-gradient(180deg, #ffffff 22%, #d3dade 62%, #8e989f 100%);
+    /* two layers: a streak of light that crosses once on load (parked off to the left), over the metal fill */
+    background:
+      linear-gradient(105deg, transparent 42%, #fff 50%, transparent 58%) -120% 0 / 60% 100% no-repeat,
+      linear-gradient(180deg, #ffffff 22%, #d3dade 62%, #8e989f 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   .hero-sub {
@@ -148,38 +152,75 @@
   }
   .notice svg { width: 16px; height: 16px; color: var(--warning); flex: none; }
 
-  .car-row { container-type: size; display: grid; place-items: end center; min-height: 0; }
-  .car {
-    position: relative; width: min(100cqw, calc(100cqh * 2.2857), 1240px); aspect-ratio: var(--frame);
-    cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y;
-    transform: translate3d(calc(var(--px, 0) * 10px), 0, 0); transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+  /* ───────── The drive: the milestone road, with the car standing at your odometer ───────── */
+  .drive { position: relative; min-height: 0; z-index: 1; --band: 80px; --contact: 35px; --fill: 57, 135, 229; }
+  .asphalt, .marks, .trailclip { position: absolute; bottom: 0; height: var(--band); }
+  .asphalt {
+    left: calc(var(--bleed-l, 0px) * -1); right: calc(var(--bleed-r, 0px) * -1);   /* runs off both edges of the screen */
+    background:
+      radial-gradient(56% 170% at 50% 0%, rgba(var(--glow), .11), transparent 72%),
+      linear-gradient(to bottom, #0a0e12 0%, #161c22 20%, #10151a 100%);
+    box-shadow: 0 -1px 0 rgba(255, 255, 255, .13), 0 16px 34px rgba(0, 0, 0, .55);
   }
-  .car.dragging { cursor: grabbing; }
-  .shot, .mirror { opacity: 0; transition: opacity .9s ease; pointer-events: none; -webkit-user-drag: none; }
-  .shot.on, .mirror.on { opacity: 1; }
-  .shot { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 26px rgba(var(--glow), .12)); }
+  .asphalt::before, .asphalt::after, .asphalt i { content: ""; position: absolute; left: 0; right: 0; }
+  .asphalt::before { top: 12%; height: 1px; background: rgba(255, 255, 255, .26); }      /* far edge line */
+  .asphalt::after { bottom: 11%; height: 2px; background: rgba(255, 255, 255, .36); }    /* near edge line */
+  .asphalt i { top: 27%; height: 1px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .32) 0 26px, transparent 26px 62px); }
+  .marks { left: 0; right: 0; }
+  .marks i { position: absolute; top: 0; bottom: 0; }
+  .marks .tick { width: 1px; background: rgba(255, 255, 255, .07); }
+  .marks .tick.major { background: rgba(255, 255, 255, .17); }
+  .marks .start { width: 3px; background: rgba(240, 239, 236, .88); }
+  .marks .finish { width: 12px; background: conic-gradient(#e6e5e0 25%, #171b21 0 50%, #e6e5e0 0 75%, #171b21 0) 0 0 / 12px 12px; }
+  .marks .pace, .marks .proj { top: -7px; bottom: -7px; width: 2px; margin-left: -1px; transform-origin: 50% 100%; }
+  .marks .pace { background: var(--ink-2); }
+  .marks .proj { background: repeating-linear-gradient(to bottom, var(--series) 0 5px, transparent 5px 9px); }
+  /* the miles behind you: light trails from the start line to the car */
+  .trailclip { right: 0; overflow: hidden; }
+  .done {
+    position: absolute; right: 0; top: 0; bottom: 0;
+    background:
+      linear-gradient(90deg, rgba(var(--fill), 0), rgba(var(--fill), .95)) 0 calc(var(--contact) + 3px) / 100% 2px no-repeat,
+      linear-gradient(90deg, rgba(var(--fill), 0), rgba(var(--fill), .55)) 0 calc(var(--contact) + 13px) / 100% 1px no-repeat,
+      linear-gradient(90deg, rgba(var(--fill), .02), rgba(var(--fill), .2));
+  }
+  /* everything that travels with the car hangs off one point: its nose */
+  .mover {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0;
+    transform: translate3d(var(--nose, 0px), 0, 0); transition: transform .7s cubic-bezier(.2, .7, .2, 1);
+  }
+  .still .mover { transition: none; }
+  .rider { position: absolute; transform-origin: 20% 91%; }
+  .rider img, .reflect img { position: absolute; pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
+  /* the picture is mirrored so the car faces down the road */
+  .rider img { inset: 0; width: 100%; height: 100%; transform: scaleX(-1); filter: drop-shadow(0 0 26px rgba(var(--glow), .13)); }
   .reflect {
-    position: absolute; left: 0; right: 0; top: calc(var(--ground) * 100%); height: 34%; overflow: hidden; opacity: .4;
-    filter: blur(1.5px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .45) 30%, transparent 88%);
-    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .45) 30%, transparent 88%);
+    position: absolute; overflow: hidden; opacity: .36; filter: blur(1.5px);
+    -webkit-mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, .4) 45%, transparent 96%);
+    mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, .4) 45%, transparent 96%);
   }
-  .mirror { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: var(--frame); margin-top: var(--mirror); transform: scaleY(-1); }
-  .ground-shadow {
-    position: absolute; left: 16%; right: 16%; top: calc(var(--ground) * 100% - 2.4%); height: 5%; filter: blur(5px);
-    background: radial-gradient(closest-side, rgba(0, 0, 0, .8), rgba(0, 0, 0, .3) 62%, transparent);
+  .reflect img { transform: scale(-1, -1); }
+  .ground-shadow { position: absolute; filter: blur(5px); background: radial-gradient(closest-side, rgba(0, 0, 0, .85), rgba(0, 0, 0, .3) 62%, transparent); }
+  .beam { position: absolute; background: radial-gradient(ellipse at 0% 50%, rgba(255, 255, 255, .26), transparent 72%); clip-path: polygon(0 34%, 100% 0, 100% 100%, 0 66%); }
+  .cone {
+    position: absolute; mix-blend-mode: screen; filter: blur(3px);
+    background: linear-gradient(90deg, rgba(232, 242, 255, .22), rgba(232, 242, 255, 0) 90%);
+    clip-path: polygon(0 0, 100% 40%, 100% 100%, 0 10%);
   }
-  .views { position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%); display: flex; align-items: center; z-index: 3; }
-  .views button { appearance: none; border: 0; background: none; padding: 13px 4px; cursor: pointer; border-radius: 6px; }
-  .views button i { display: block; width: 18px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .3); transition: width .35s, background .35s; }
-  .views button:hover i { background: rgba(255, 255, 255, .75); }
-  .views button[aria-pressed="true"] i { width: 34px; background: #fff; }
-  .views .play {
-    margin-left: 10px; padding: 0; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22);
-    display: grid; place-items: center; color: var(--ink-2);
-  }
-  .views .play:hover { color: var(--ink); border-color: rgba(255, 255, 255, .5); }
-  .views .play svg { width: 10px; height: 10px; }
+  .noseline { position: absolute; width: 1px; margin-left: -.5px; background: linear-gradient(to bottom, rgba(var(--fill), 0), rgba(var(--fill), .95) 30%); }
+
+  /* under the road: mile numbers, then a tag for each marker */
+  .axis { position: relative; z-index: 2; height: var(--axis-h, 46px); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .axis .tk { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; font-size: clamp(12px, .95vw, 14px); line-height: 1.3; color: var(--muted); }
+  .axis .tk.first { transform: none; }
+  .axis .tk.last { transform: translateX(-100%); }
+  .tag { position: absolute; white-space: nowrap; font-size: clamp(13px, 1.05vw, 15px); line-height: 1.4; color: var(--ink-2); padding-left: 9px; }
+  .tag b { font-weight: 600; color: var(--ink); }
+  .tag::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink-2); }
+  .tag[data-align="end"] { transform: translateX(-100%); padding: 0 9px 0 0; }
+  .tag[data-align="end"]::before { left: auto; right: 0; margin: 0 -1px 0 0; }
+  .tag.you::before { background: var(--series); }
+  .tag.proj::before { background: repeating-linear-gradient(to bottom, var(--series) 0 4px, transparent 4px 7px); }
   :focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
 
   .kpis { display: grid; grid-template-columns: 3fr minmax(220px, 1.2fr); gap: 12px; margin-top: clamp(10px, 2vh, 22px); position: relative; z-index: 2; }
@@ -192,18 +233,41 @@
   .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); }
   .kpi + .kpi { border-left: 1px solid var(--hair); padding-left: clamp(12px, 1.7vw, 26px); }
   .kpi-v { font-size: clamp(30px, min(3.6vw, 6.4vh), 54px); font-weight: 600; line-height: 1.06; letter-spacing: -.01em; white-space: nowrap; }
+  .kpi-v b { font-weight: inherit; }
   .kpi-v span { font-size: .36em; font-weight: 400; letter-spacing: .02em; color: var(--ink-2); margin-left: .25em; }
   .kpi-s { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
-  /* entrance: on first load only (the "intro" class is removed afterwards, so later refreshes do not replay it) */
+  /* entrance: on first load only (the "intro" class is removed afterwards, so later refreshes do not replay it).
+     In order: the sky wheels round and settles, the lights rise, the road unrolls, the car drives in behind its
+     headlights and dips on its springs as it stops, then the markers are planted. */
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-  @keyframes arrive { from { opacity: 0; translate: 5% 0; } }
-  .intro .headline > *, .intro .kpis > * { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
-  .intro .hero { animation-delay: .08s; }
-  .intro .hero-sub { animation-delay: .22s; }
-  .intro .kpis > :nth-child(1) { animation-delay: .5s; }
-  .intro .kpis > :nth-child(2) { animation-delay: .62s; }
-  .intro .car { animation: arrive 1.5s cubic-bezier(.16, .8, .2, 1) .15s both; }
+  @keyframes focus { from { opacity: 0; filter: blur(14px); letter-spacing: .05em; } }
+  @keyframes sheen { from { background-position: -120% 0, 0 0; } to { background-position: 220% 0, 0 0; } }
+  @keyframes wheel { from { opacity: 0; transform: rotate(48deg) scale(1.12); } 35% { opacity: 1; } }
+  @keyframes ignite { from { opacity: 0; scale: 0; } 55% { opacity: 1; scale: 2.4; } }
+  @keyframes dawn { from { opacity: 0; scale: 1 .3; } }
+  @keyframes peaks { from { opacity: 0; translate: 0 28px; } }
+  @keyframes unroll { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+  @keyframes plant { from { opacity: 0; scale: 1 0; } }
+  @keyframes fadein { from { opacity: 0; } }
+  @keyframes settle { 35% { rotate: .42deg; translate: 0 1.5px; } 70% { rotate: -.12deg; translate: 0 0; } }
+  .intro .headline > *, .intro .kpis > *, .intro .bar > * { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
+  .intro .hero { animation: focus 1.1s cubic-bezier(.2, .7, .2, 1) .1s both, sheen 1.4s ease-in-out 1.6s both; }
+  .intro .hero-sub { animation-delay: .32s; }
+  .intro .kpis > :nth-child(1) { animation-delay: .7s; }
+  .intro .kpis > :nth-child(2) { animation-delay: .82s; }
+  .intro #stars { animation: wheel 2.8s cubic-bezier(.12, .7, .14, 1) both, spin 2400s linear 2.8s infinite; }
+  .intro .polaris { animation: ignite 1.2s cubic-bezier(.2, .7, .2, 1) .35s both; }
+  .intro .aurora { animation: dawn 2.6s cubic-bezier(.2, .7, .2, 1) .15s both; }
+  .intro .ridge { animation: peaks 1.4s cubic-bezier(.2, .7, .2, 1) both; }
+  .intro .asphalt, .intro .marks { animation: unroll 1.25s cubic-bezier(.6, 0, .2, 1) .1s both; }
+  .intro .marks .pace { animation: plant .5s cubic-bezier(.3, 1.5, .5, 1) 2.3s both; }
+  .intro .marks .proj { animation: plant .5s cubic-bezier(.3, 1.5, .5, 1) 2.5s both; }
+  .intro .axis .tk { animation: fadein .6s ease calc(.4s + var(--i, 0) * .09s) both; }
+  .intro .axis .tag { animation: fadein .6s ease 2.55s both; }
+  .intro .mover { transition: transform 2.3s cubic-bezier(.14, .74, .16, 1) .35s; }
+  .intro .rider { animation: settle .8s ease-out 2.3s both; }
+  .intro .beam, .intro .cone { animation: fadein .6s ease .45s both; }
 
   /* ───────── Below the stage ───────── */
   main { max-width: 1240px; margin: 0 auto; padding: clamp(18px, 3.4vw, 44px) clamp(16px, 3.2vw, 48px) 28px; display: grid; gap: clamp(14px, 1.8vw, 22px); }
@@ -213,49 +277,8 @@
   .card h3 { font-size: 16px; font-weight: 600; }
   .lede { margin-top: 5px; color: var(--ink-2); font-size: 15px; max-width: 66ch; }
 
-  /* the road: a meter drawn as a road seen from above */
-  .roadwrap { position: relative; }
-  .tags { position: relative; height: 26px; }
-  .tags.below { height: 24px; }
-  .tags.two { height: 46px; }
-  .tag.up { bottom: 27px; }
-  .tag { position: absolute; bottom: 7px; white-space: nowrap; font-size: 13px; color: var(--ink-2); }
-  .tags.below .tag { bottom: auto; top: 6px; }
-  .tag b { font-weight: 600; color: var(--ink); }
-  .tag[data-align="end"] { transform: translateX(-100%); }
-  .tag[data-align="center"] { transform: translateX(-50%); }
-  .road-box { position: relative; }
-  .road {
-    position: relative; height: var(--road-h, 96px); border-radius: 10px; overflow: hidden;
-    background: linear-gradient(to bottom, #0c1015, #12171d 50%, #0c1015);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05);
-  }
-  .road::before, .road::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: rgba(255, 255, 255, .2); }
-  .road::before { top: 9px; }
-  .road::after { bottom: 9px; }
-  .road i { position: absolute; top: 0; bottom: 0; }
-  .road .tick { width: 1px; background: rgba(255, 255, 255, .07); }
-  .road .start { width: 3px; background: rgba(240, 239, 236, .8); }
-  .road .finish { width: 12px; background: conic-gradient(#e6e5e0 25%, #171b21 0 50%, #e6e5e0 0 75%, #171b21 0) 0 0 / 12px 12px; }
-  .road .done { background: linear-gradient(90deg, rgba(var(--fill), .08), rgba(var(--fill), .3)); transition: width 1.9s cubic-bezier(.2, .7, .2, 1); }
-  .road .beam {
-    top: 12%; bottom: 12%; width: 170px; transition: left 1.9s cubic-bezier(.2, .7, .2, 1);
-    background: radial-gradient(ellipse at 0% 50%, rgba(255, 255, 255, .22), transparent 72%);
-    clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 64%);
-  }
-  .road-over { position: absolute; inset: 0; pointer-events: none; }
-  .road-over i { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; }
-  .road-over .pace { background: var(--ink-2); }
-  .road-over .proj { background: repeating-linear-gradient(to bottom, var(--series) 0 5px, transparent 5px 9px); }
-  .topcar {
-    position: absolute; top: 50%; height: 62%; width: auto; transform: translate(-100%, -50%);
-    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, .7)); transition: left 1.9s cubic-bezier(.2, .7, .2, 1);
-  }
-  .ticks { position: relative; height: 20px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .ticks span { position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
-  .ticks span:first-child { transform: none; }
-  .ticks span.last { transform: translateX(-100%); }
-  .key { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 28px; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--hair); }
+  /* the key to the road in the hero */
+  .key { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 28px; }
   .key dt { display: flex; align-items: center; gap: 9px; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
   .key dd { margin-top: 4px; font-size: 15px; color: var(--ink-2); }
   .key dd b { font-size: 22px; font-weight: 600; color: var(--ink); margin-right: 5px; }
@@ -349,14 +372,20 @@
     <p class="notice" id="notice" hidden></p>
   </section>
 
-  <div class="car-row">
-    <div class="car" id="car" hidden>
-      <div class="reflect" aria-hidden="true"><img class="mirror" alt=""><img class="mirror" alt=""></div>
-      <div class="ground-shadow" aria-hidden="true"></div>
-      <img class="shot" alt=""><img class="shot" alt="">
-      <div class="views" id="views" role="group" aria-label="Car view"></div>
+  <div class="drive" id="drive">
+    <div class="asphalt" aria-hidden="true"><i></i></div>
+    <div class="marks" id="marks" aria-hidden="true"></div>
+    <div class="trailclip" id="trailclip" aria-hidden="true"><div class="mover" id="tmover"><i class="done" id="done"></i></div></div>
+    <div class="mover" id="mover" aria-hidden="true">
+      <div class="reflect" id="reflect"><img alt=""></div>
+      <div class="ground-shadow" id="shadow"></div>
+      <div class="beam" id="beam"></div>
+      <div class="cone" id="cone"></div>
+      <i class="noseline" id="noseline"></i>
+      <div class="rider" id="rider" hidden><img alt=""></div>
     </div>
   </div>
+  <div class="axis" id="axis" aria-hidden="true"></div>
 
   <section class="kpis" id="kpis" aria-label="What you can drive from here"></section>
 </div>
@@ -366,10 +395,9 @@
     <div class="card-head">
       <div>
         <h2>The road to <span id="road-total"></span> miles</h2>
-        <p class="lede">Your whole allowance as one road, seen from above. The nose of the car is your odometer.</p>
+        <p class="lede">The road at the top of the page is your whole allowance, start to finish. The nose of the car is your odometer; the markers show where an even pace would be today and where you are on course to end the lease.</p>
       </div>
     </div>
-    <div class="roadwrap" id="roadwrap"></div>
     <dl class="key" id="road-key"></dl>
   </section>
 
@@ -637,135 +665,55 @@
   $('.ridge.near path').setAttribute('d', ridge(8, 0.07, 0.5));
 
   let frame = null;   // the shared picture frame, when car pictures exist
+  let side = null;    // the side-view picture, and where the car sits inside it
   function layoutScene() {
-    const stage = $('#stage'), car = $('#car');
+    const stage = $('#stage'), rider = $('#rider');
     const s = stage.getBoundingClientRect();
     let horizon = s.height * 0.62;
-    if (frame && !car.hidden) {
-      const r = car.getBoundingClientRect();
+    if (side && !rider.hidden) {
+      const r = rider.getBoundingClientRect();
       // The horizon sits at about window height on the car, like a photo taken standing up.
-      if (r.height > 0) horizon = (r.top - s.top) + r.height * (frame.ground - 0.34);
+      if (r.height > 0) horizon = (r.top - s.top) + r.height * (side.box[3] - 0.34);
     }
     horizon = Math.round(clamp(horizon, s.height * 0.3, s.height * 0.82));
     stage.style.setProperty('--horizon', horizon + 'px');
     drawStars(s.width, horizon);
   }
 
-  // ───────── the car: five views, fading from one to the next ─────────
-  const VIEW_NAMES = { 0: 'side', 1: 'front three-quarter', 2: 'front', 3: 'rear three-quarter', 4: 'rear' };
-  const VIEW_ORDER = [2, 1, 0, 3, 4];           // walking around the car, nose to tail
+  // ───────── the car: the side view, mirrored so it faces down the road ─────────
   function setupCar() {
-    const car = data.car, box = $('#car');
-    if (!car || !car.frame || !car.views || !car.views.length) return;
-    const views = VIEW_ORDER.map(a => car.views.find(v => v.angle === a)).filter(Boolean);
-    if (!views.length) return;
+    const car = data.car;
+    const view = car && car.frame && (car.views || []).find(v => v.angle === 0);
+    if (!view) return;
     frame = car.frame;
-    box.style.setProperty('--frame', frame.width + ' / ' + frame.height);
-    box.style.setProperty('--ground', frame.ground);
-    box.style.setProperty('--mirror', (-(1 - frame.ground) * frame.height / frame.width * 100) + '%');
-    box.hidden = false;
-
-    const shots = Array.from(box.querySelectorAll('.shot')), mirrors = Array.from(box.querySelectorAll('.mirror'));
-    const name = car.model || 'The car';
-    const bar = $('#views');
-    let current = -1, front = 0, direction = 1, playing = !calm, timer = 0, holdUntil = 0;
-
-    const buttons = views.map((v, i) => {
-      const label = VIEW_NAMES[v.angle].charAt(0).toUpperCase() + VIEW_NAMES[v.angle].slice(1) + ' view';
-      const b = el('button', { type: 'button', 'aria-pressed': 'false', title: label, 'aria-label': label }, el('i'));
-      b.addEventListener('click', () => { show(i); hold(); });
-      bar.append(b);
-      return b;
-    });
-    const playBtn = el('button', { type: 'button', class: 'play' });
-    function paintPlay() {
-      playBtn.textContent = '';
-      playBtn.append(svg('svg', { viewBox: '0 0 10 10', 'aria-hidden': 'true' },
-        svg('path', { d: playing ? 'M1 0h3v10H1zM6 0h3v10H6z' : 'M1.5 0l8 5-8 5z', fill: 'currentColor' })));
-      playBtn.setAttribute('aria-label', playing ? 'Stop the car turning' : 'Let the car turn');
-      playBtn.title = playing ? 'Pause' : 'Play';
-    }
-    playBtn.addEventListener('click', () => { playing = !playing; holdUntil = 0; paintPlay(); });
-    if (views.length > 1) { bar.append(playBtn); paintPlay(); }
-
-    function show(i) {
-      i = clamp(i, 0, views.length - 1);
-      if (i === current) return;
-      if (current >= 0) direction = i > current ? 1 : -1;
-      current = i;
-      const v = views[i], next = 1 - front, img = shots[next], mir = mirrors[next];
-      buttons.forEach((b, n) => b.setAttribute('aria-pressed', n === i ? 'true' : 'false'));
-      let swapped = false;
-      const swap = () => {
-        if (swapped || current !== i) return;
-        swapped = true;
-        shots[front].classList.remove('on'); mirrors[front].classList.remove('on');
-        img.classList.add('on'); mir.classList.add('on');
-        front = next;
-      };
-      // Fade once the picture has loaded. decode() avoids a hitch but can stall in a
-      // background tab, so it only gets a short head start.
-      const loaded = () => {
-        if (img.decode) img.decode().then(swap, swap);
-        setTimeout(swap, 300);
-      };
-      img.onload = loaded;
-      img.onerror = swap;
-      img.alt = name + ', ' + VIEW_NAMES[v.angle] + ' view';
-      img.src = v.file;
-      mir.src = v.file;
-      if (img.complete && img.naturalWidth) loaded();
-    }
-    function step() {
-      if (views.length < 2) return;
-      if (current + direction > views.length - 1 || current + direction < 0) direction = -direction;
-      show(current + direction);
-    }
-    function hold() { holdUntil = Date.now() + 20000; }
-    timer = setInterval(() => {
-      if (!playing || document.hidden || Date.now() < holdUntil || box.matches(':hover') || box.contains(document.activeElement)) return;
-      step();
-    }, 7000);
-
-    // drag sideways to walk around the car
-    let dragX = null;
-    box.addEventListener('pointerdown', e => {
-      if (e.target.closest('button')) return;
-      dragX = e.clientX; box.classList.add('dragging');
-      try { box.setPointerCapture(e.pointerId); } catch (err) {}
-    });
-    box.addEventListener('pointermove', e => {
-      if (dragX == null) return;
-      const dx = e.clientX - dragX;
-      if (Math.abs(dx) > 70) { show(current + (dx < 0 ? 1 : -1)); dragX = e.clientX; hold(); }
-    });
-    const drop = () => { dragX = null; box.classList.remove('dragging'); };
-    box.addEventListener('pointerup', drop);
-    box.addEventListener('pointercancel', drop);
-
-    show(Math.max(0, views.findIndex(v => v.angle === 1)));
-    views.forEach(v => { const pre = new Image(); pre.src = v.file; });
+    // box = where the car sits inside its picture: left, top, right, bottom (the tyres), as fractions
+    side = { file: view.file, box: view.box || [0.044, 0.145, 0.956, frame.ground] };
+    $('#rider img').src = side.file;
+    $('#reflect img').src = side.file;
+    $('#rider').hidden = false;
   }
-
   // ───────── stage text ─────────
-  let counted = false;
-  function countTo(node, from, to) {
-    if (calm || counted) { node.textContent = fmt(to); return; }
-    counted = true;
-    const t0 = performance.now(), ms = 1500;
+  let firstPaint = true;     // the figures count up once, on the first paint
+  function tween(node, from, to, digits, ms, delay) {
+    const show = v => { node.textContent = fmt(v, digits); };
+    if (calm || !firstPaint) { show(to); return; }
+    show(from);
     let done = false;
     // Frames stop in a background tab but timers do not, so a timer guarantees the true figure.
-    setTimeout(() => { done = true; node.textContent = fmt(to); }, ms + 150);
+    setTimeout(() => { done = true; show(to); }, delay + ms + 150);
+    const t0 = performance.now() + delay;
     (function tick(now) {
       if (done) return;
       const p = clamp((now - t0) / ms, 0, 1), e = 1 - Math.pow(1 - p, 4);
-      node.textContent = fmt(Math.round(from + (to - from) * e));
+      show(from + (to - from) * e);
       if (p < 1) requestAnimationFrame(tick);
-    })(t0);
+    })(performance.now());
   }
-  function kpi(value, unit, sub) {
+  function kpi(value, digits, unit, sub) {
+    const figure = el('b');
+    tween(figure, 0, value, digits, 1300, 700);
     return el('div', { class: 'kpi' },
-      el('div', { class: 'kpi-v' }, value, el('span', { text: unit })),
+      el('div', { class: 'kpi-v' }, figure, el('span', { text: unit })),
       sub ? el('div', { class: 'kpi-s', text: sub }) : null);
   }
   function renderStage(c) {
@@ -785,7 +733,7 @@
     const over = c.remaining < 0;
     $('#eyebrow').textContent = over ? 'Miles over your allowance' : 'Miles remaining';
     hero.setAttribute('aria-label', fmt(Math.abs(c.remaining)) + (over ? ' miles over your allowance' : ' miles remaining'));
-    countTo(hero, over ? 0 : c.allowance, Math.abs(c.remaining));
+    tween(hero, over ? 0 : c.allowance, Math.abs(c.remaining), 0, 1500, 0);
     sub.textContent = 'of ' + fmt(c.allowance) + ' mi allowance · ' + fmt(c.driven) + ' driven';
 
     chip.hidden = false;
@@ -812,110 +760,159 @@
         el('div', { class: 'panel' },
           el('h2', { text: over ? 'You are over the allowance' : 'From today you can average' }),
           el('div', { class: 'kpi-row' },
-            kpi(fmt(c.perDay, 1), 'mi / day', soFar(c.rate)),
-            kpi(fmt(c.perWeek), 'mi / week', soFar(c.rate * 7)),
-            kpi(fmt(c.perMonth), 'mi / month', soFar(c.rate * AVG_MONTH)))),
+            kpi(c.perDay, 1, 'mi / day', soFar(c.rate)),
+            kpi(c.perWeek, 0, 'mi / week', soFar(c.rate * 7)),
+            kpi(c.perMonth, 0, 'mi / month', soFar(c.rate * AVG_MONTH)))),
         el('div', { class: 'panel time' },
           el('h2', { text: 'Time left' }),
-          kpi(fmt(c.daysLeft), c.daysLeft === 1 ? 'day' : 'days', fmt(c.daysLeft / AVG_MONTH, 1) + ' months · ends ' + longDate(c.end))));
+          kpi(c.daysLeft, 0, c.daysLeft === 1 ? 'day' : 'days', fmt(c.daysLeft / AVG_MONTH, 1) + ' months · ends ' + longDate(c.end))));
     } else {
       kpis.append(el('div', { class: 'panel' },
         el('h2', { text: 'The lease has ended' }),
-        kpi(fmt(Math.abs(c.remaining)), over ? 'mi over' : 'mi unused', 'ended ' + longDate(c.end))));
+        kpi(Math.abs(c.remaining), 0, over ? 'mi over' : 'mi unused', 'ended ' + longDate(c.end))));
     }
   }
 
-  // ───────── the road ─────────
+  // ───────── the drive: the hero road, with the car at your odometer ─────────
   const FILL = { good: '57, 135, 229', warning: '250, 178, 25', critical: '208, 59, 59' };
-  let roadShown = false;
-  function renderRoad(c) {
-    const wrap = $('#roadwrap'), key = $('#road-key');
-    wrap.textContent = ''; key.textContent = '';
-    $('#road-total').textContent = fmt(c.allowance);
-    const W = wrap.clientWidth;
-    if (!W || !c.reading) return;
-    const top = data.car && data.car.top, small = W < 620;
-    const roadH = small ? 66 : 96, carH = roadH * 0.62, carL = carH * (top ? top.width / top.height : 2.25);
-    const x0 = Math.round(carL + (small ? 10 : 18)), x1 = W - (small ? 14 : 24);
+  let drivenIn = false;
+  let fitted = '';       // the size the road was last laid out for
+  function renderDrive(c, pass) {
+    const stage = $('#stage'), drive = $('#drive'), marks = $('#marks'), axis = $('#axis');
+    const mover = $('#mover'), tmover = $('#tmover');
+    marks.textContent = ''; axis.textContent = '';
+    mover.hidden = !c.reading;
+    $('#trailclip').hidden = !c.reading;
+    const W = drive.clientWidth, H = drive.clientHeight;
+    if (!W || !H || !c.reading) return;
+    fitted = W + 'x' + H;
+
+    const small = W < 620;
+    const band = Math.round(clamp(H * 0.27, 46, 104));    // how much road surface shows
+    const contact = Math.round(band * 0.44);              // how far down it the tyres sit
+    const contactY = H - band + contact;
+    const s = stage.getBoundingClientRect(), d = drive.getBoundingClientRect();
+    drive.style.setProperty('--band', band + 'px');
+    drive.style.setProperty('--contact', contact + 'px');
+    drive.style.setProperty('--bleed-l', (d.left - s.left) + 'px');
+    drive.style.setProperty('--bleed-r', (s.right - d.right) + 'px');
+    drive.style.setProperty('--fill', FILL[c.status]);
+
+    // The car is as big as the space allows: a share of the width, and no taller than the sky above the road.
+    let len = 0, wide = 0, tall = 0;
+    if (side) {
+      const share = side.box[2] - side.box[0], rise = side.box[3] - side.box[1], aspect = frame.height / frame.width;
+      wide = Math.min(Math.min(W * (small ? 0.5 : 0.43), 680) / share, Math.max(70, contactY - 10) / (rise * aspect));
+      tall = wide * aspect;
+      len = wide * share;
+    }
+    // The road proper runs from the start line to the flag. It begins one car length in, so the nose can sit on 0.
+    const x0 = Math.round(len + (small ? 10 : 18)), x1 = W - (small ? 14 : 22);
     const xOf = mi => x0 + (x1 - x0) * clamp(mi / c.allowance, 0, 1);
     const nose = xOf(c.driven), paceX = xOf(c.evenToday);
     const proj = c.projected != null && c.daysLeft > 0 ? c.projected : null;
 
-    const above = el('div', { class: 'tags' }), below = el('div', { class: 'tags below' });
-    const road = el('div', { class: 'road' }), over = el('div', { class: 'road-over' });
-    road.style.setProperty('--road-h', roadH + 'px');
-    road.style.setProperty('--fill', FILL[c.status]);
-    const step = c.allowance / 9 > 2500 ? 5000 : c.allowance / 9 > 1000 ? 2500 : 1000;
-    for (let v = step; v < c.allowance; v += step) {
-      const t = el('i', { class: 'tick' }); t.style.left = xOf(v) + 'px'; road.append(t);
-    }
-    const done = el('i', { class: 'done' }), beam = el('i', { class: 'beam' });
-    const startLine = el('i', { class: 'start' }), finish = el('i', { class: 'finish' });
-    done.style.left = x0 + 'px'; startLine.style.left = (x0 - 3) + 'px'; finish.style.left = x1 + 'px';
-    road.append(done, beam, startLine, finish);
-
-    const paceMark = el('i', { class: 'pace' }); paceMark.style.left = paceX + 'px'; over.append(paceMark);
-    if (proj != null) { const m = el('i', { class: 'proj' }); m.style.left = xOf(proj) + 'px'; over.append(m); }
-    let carEl;
-    if (top) {
-      carEl = el('img', { class: 'topcar', src: top.file, alt: '' });
-      carEl.style.height = carH + 'px';
-      over.append(carEl);
-    } else {
-      carEl = el('i', { class: 'proj' }); carEl.style.background = 'var(--series)'; over.append(carEl);
-    }
-    const park = x => { carEl.style.left = x + 'px'; beam.style.left = x + 'px'; done.style.width = Math.max(0, x - x0) + 'px'; };
-
-    // tags: "you" ends at the nose, the others start at their line unless that would run off the card
-    const you = el('span', { class: 'tag', 'data-align': 'end' }, 'You ', el('b', { text: fmt(c.driven) + ' mi' }));
-    you.style.left = nose + 'px';
-    above.append(you);
-    let projTag = null;
-    if (proj != null) {
-      projTag = el('span', { class: 'tag', 'data-align': 'start' }, 'On course for ', el('b', { text: fmt(proj) + ' mi' }));
-      projTag.style.left = (xOf(proj) + 2) + 'px';
-      above.append(projTag);
-    }
-    const paceTag = el('span', { class: 'tag', 'data-align': 'center' }, 'Even pace today ', el('b', { text: fmt(c.evenToday) + ' mi' }));
-    below.append(paceTag);
-
-    const ticks = el('div', { class: 'ticks' });
-    wrap.append(above, el('div', { class: 'road-box' }, road, over), ticks, below);
-
-    // tick labels: always the two ends, plus round numbers that do not crowd a neighbour
-    const labels = [{ v: 0, x: x0 }];
-    const gap = small ? 58 : 76;
+    // painted on the road: mile lines, the start line, the flag, even pace, and where you are heading
+    const fine = c.allowance / 9 > 2500 ? 5000 : c.allowance / 9 > 1000 ? 2500 : 1000;
     const labelStep = c.allowance / 5 >= 4000 ? 5000 : c.allowance / 5 >= 2000 ? 2500 : 1000;
+    const paint = (cls, x) => { const m = el('i', { class: cls }); m.style.left = x + 'px'; marks.append(m); };
+    for (let v = fine; v < c.allowance; v += fine) paint('tick' + (v % labelStep === 0 ? ' major' : ''), xOf(v));
+    paint('start', x0 - 3);
+    paint('finish', x1);
+    paint('pace', paceX);
+    if (proj != null) paint('proj', xOf(proj));
+    $('#trailclip').style.left = x0 + 'px';
+    $('#done').style.width = Math.max(0, nose - x0) + 'px';
+
+    // the car and what travels with it, all measured from its nose
+    const px = v => (Math.round(v * 10) / 10) + 'px';
+    const place = (node, left, top, width, height) => Object.assign(node.style, { left: px(left), top: px(top), width: px(width), height: px(height) });
+    if (side) {
+      const left = -(1 - side.box[0]) * wide;              // mirrored picture: the nose is this far in from its right edge
+      place($('#rider'), left, contactY - side.box[3] * tall, wide, tall);
+      place($('#reflect'), left, contactY, wide, band - contact);
+      place($('#reflect img'), 0, -(1 - side.box[3]) * tall, wide, tall);
+      place($('#shadow'), -len * 0.97, contactY - tall * 0.024, len * 0.94, tall * 0.052);
+      // headlights: a cone through the air and a pool of light on the road ahead
+      const headY = contactY - 0.47 * (side.box[3] - side.box[1]) * tall;
+      const reach = Math.max(90, Math.min(len * 1.2, W - nose + 60));
+      place($('#cone'), -len * 0.03, headY - 3, reach, contactY + band * 0.2 - headY + 3);
+      place($('#beam'), len * 0.06, H - band + band * 0.2, reach * 0.92, band * 0.66);
+    }
+    place($('#noseline'), 0, contactY - 4, 1, band - contact + 11);
+
+    // under the road: mile numbers at the two ends, plus round numbers that do not crowd a neighbour
+    const labels = [{ v: 0, x: x0 }], gap = small ? 58 : 76;
     for (let v = labelStep; v < c.allowance; v += labelStep) {
       const x = xOf(v);
       if (x - labels[labels.length - 1].x >= gap && x1 - x >= gap) labels.push({ v, x });
     }
-    labels.forEach((l, i) => { const s = el('span', { text: i === 0 ? '0 mi' : fmt(l.v) }); s.style.left = l.x + 'px'; ticks.append(s); });
-    const lastTick = el('span', { class: 'last', text: fmt(c.allowance) + ' mi' }); lastTick.style.left = (x1 + 12) + 'px'; ticks.append(lastTick);
+    labels.forEach((l, i) => {
+      const t = el('span', { class: 'tk' + (i ? '' : ' first'), text: i ? fmt(l.v) : '0 mi' });
+      t.style.left = l.x + 'px'; t.style.setProperty('--i', i);
+      axis.append(t);
+    });
+    const lastTick = el('span', { class: 'tk last', text: fmt(c.allowance) + ' mi' });
+    lastTick.style.left = (x1 + 12) + 'px'; lastTick.style.setProperty('--i', labels.length);
+    axis.append(lastTick);
 
-    // keep tags inside the card
-    const half = paceTag.offsetWidth / 2;
-    paceTag.style.left = clamp(paceX, half, W - half) + 'px';
-    if (you.offsetWidth > nose) { you.dataset.align = 'start'; you.style.left = '0px'; }
-    if (projTag && xOf(proj) + 2 + projTag.offsetWidth > W) { projTag.dataset.align = 'end'; projTag.style.left = (xOf(proj) - 2) + 'px'; }
-    if (projTag && c.daysLeft < 14) projTag.hidden = true;
-    if (projTag && !projTag.hidden) {
-      // if the two tags above the road would touch, lift the projection onto its own line
-      const a = you.getBoundingClientRect(), b = projTag.getBoundingClientRect();
-      if (a.right + 10 > b.left && b.right + 10 > a.left) { above.classList.add('two'); projTag.classList.add('up'); }
+    // a tag for each marker, set to whichever side of its line is free; a tag that will not fit drops a row
+    const tags = [
+      { node: el('span', { class: 'tag you' }, 'You ', el('b', { text: fmt(c.driven) + ' mi' })), x: nose, tries: ['end', 'start'] },
+      { node: el('span', { class: 'tag pace' }, small ? 'Even pace ' : 'Even pace today ', el('b', { text: fmt(c.evenToday) + ' mi' })),
+        x: paceX, tries: paceX >= nose ? ['start', 'end'] : ['end', 'start'] }
+    ];
+    if (proj != null && c.daysLeft >= 14) {
+      tags.push({ node: el('span', { class: 'tag proj' }, 'On course for ', el('b', { text: fmt(proj) + ' mi' })), x: xOf(proj), tries: ['start', 'end'] });
+    }
+    tags.forEach(t => axis.append(t.node));
+    const rows = [], firstRow = lastTick.offsetHeight + 7, rowH = tags[0].node.offsetHeight + 3;
+    tags.forEach(t => {
+      const w = t.node.offsetWidth;
+      for (let r = 0; r < 3; r++) {
+        rows[r] = rows[r] || [];
+        const fits = a => {
+          const l = a === 'end' ? t.x - w : t.x;
+          return l >= -2 && l + w <= W + 2 && !rows[r].some(b => l < b[1] + 14 && l + w > b[0] - 14);
+        };
+        const align = t.tries.find(fits);
+        if (!align) continue;
+        const l = align === 'end' ? t.x - w : t.x;
+        rows[r].push([l, l + w]);
+        t.node.dataset.align = align;
+        t.node.style.left = t.x + 'px';
+        t.node.style.top = (firstRow + r * rowH) + 'px';
+        return;
+      }
+      t.node.hidden = true;
+    });
+    const used = rows.reduce((n, r, i) => r.length ? i + 1 : n, 1);
+    const need = firstRow + used * rowH + 2;
+    if (Math.abs(axis.offsetHeight - need) > 1 && (pass || 0) < 2) {
+      axis.style.setProperty('--axis-h', need + 'px');
+      return renderDrive(c, (pass || 0) + 1);      // the labels changed height, so the road has more or less room: fit it again
     }
 
-    // drive up from the start line the first time the road is seen
-    if (calm || roadShown) park(nose);
-    else {
-      park(x0);
-      const go = () => { roadShown = true; requestAnimationFrame(() => requestAnimationFrame(() => park(nose))); };
-      if ('IntersectionObserver' in window) {
-        const io = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { io.disconnect(); go(); } }, { threshold: 0.4 });
-        io.observe(wrap);
-      } else go();
-    }
+    drive.setAttribute('role', 'img');
+    drive.setAttribute('aria-label', 'A road from 0 to ' + fmt(c.allowance) + ' miles with your car at ' + fmt(c.driven) +
+      ' miles. An even pace would put you at ' + fmt(c.evenToday) + ' miles today' +
+      (proj != null ? ', and you are on course to finish at ' + fmt(proj) + ' miles.' : '.'));
 
+    // Park the car with its nose on your odometer. The first time, it drives in from off the left edge.
+    const park = at => { mover.style.setProperty('--nose', px(at)); tmover.style.setProperty('--nose', px(at - x0)); };
+    if (calm || drivenIn) { park(nose); return; }
+    drivenIn = true;
+    park(-(d.left - s.left) - 60);
+    mover.getBoundingClientRect();                 // let the starting position take hold before it moves
+    requestAnimationFrame(() => requestAnimationFrame(() => park(nose)));
+  }
+
+  function renderKey(c) {
+    const key = $('#road-key');
+    key.textContent = '';
+    $('#road-total').textContent = fmt(c.allowance);
+    if (!c.reading) return;
+    const proj = c.projected != null && c.daysLeft > 0 ? c.projected : null;
     const row = (cls, label, value, text) => el('div', null,
       el('dt', null, keyLine(cls), label), el('dd', null, el('b', { text: value }), text));
     key.append(
@@ -1141,17 +1138,19 @@
     const c = compute();
     renderStage(c);
     $('#main').hidden = false;
-    renderRoad(c);
+    renderDrive(c);
+    renderKey(c);
     renderChart(c);
     renderOdo(c);
     sceneState = { lapsed: c.lapsed, status: c.status || 'good' };
     if (sceneState.status !== lastStatus) { lastStatus = sceneState.status; drawLights(lastStatus); }
     layoutScene();
+    firstPaint = false;
   }
 
   setupCar();
   render();
-  setTimeout(() => $('#stage').classList.remove('intro'), 2800);
+  setTimeout(() => $('#stage').classList.remove('intro'), 3400);
 
   $('#mform').addEventListener('submit', e => {
     e.preventDefault();
@@ -1163,18 +1162,35 @@
   });
   $('#mclear').addEventListener('click', () => { try { localStorage.removeItem('manualReading'); } catch (err) {} render(); });
 
-  let resizeTimer = 0, lastWidth = window.innerWidth, lastHeight = window.innerHeight;
+  let resizeTimer = 0, lastWidth = window.innerWidth;
   window.addEventListener('resize', () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (window.innerWidth !== lastWidth) { lastWidth = window.innerWidth; render(); }
-      else if (window.innerHeight !== lastHeight) layoutScene();
-      lastHeight = window.innerHeight;
+      if (window.innerWidth === lastWidth) return;      // a change of height alone is handled just below
+      lastWidth = window.innerWidth;
+      const stage = $('#stage');
+      stage.classList.add('still');              // re-fit at once: nothing slides while the window is being resized
+      render();
+      requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('still')));
     }, 150);
   });
   window.addEventListener('load', layoutScene);
 
-  // a little depth: sky and car drift apart as the pointer moves
+  // The car is placed by measurement, so re-fit the road whenever its box changes size, whatever the cause
+  // (the window, a phone's address bar sliding away, the labels under it growing a row).
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      const drive = $('#drive'), stage = $('#stage');
+      if (drive.clientWidth + 'x' + drive.clientHeight === fitted) return;
+      const hold = !stage.classList.contains('intro');     // during the entrance the car is meant to be moving
+      if (hold) stage.classList.add('still');
+      renderDrive(compute());
+      layoutScene();
+      if (hold) requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('still')));
+    }).observe($('#drive'));
+  }
+
+  // a little depth: the sky drifts as the pointer moves
   if (!calm) {
     const stage = $('#stage');
     let queued = false;
