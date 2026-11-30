@@ -227,8 +227,8 @@
   .kpi-s { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
   /* Entrance, on first load only. The stage starts with two classes: "intro" turns the sequence on, and "wait"
-     holds it at its first frame until the car's picture is decoded and the page has drawn once, so nothing has to
-     be prepared while things are moving. Everything here slides, scales or fades, which the graphics card can do
+     holds it at its first frame until the car's picture is decoded and frames are arriving evenly, so nothing has
+     to be prepared while things are moving. Everything here slides, scales or fades, which the graphics card can do
      by itself; nothing is clipped, blurred or re-drawn per frame. In order: the sky wheels round and settles, the
      lights rise, the road unrolls, the car drives in and dips on its springs as it stops, then the markers appear
      and the figures count up. */
@@ -1155,7 +1155,7 @@
   setupCar();
   render();
 
-  // The entrance. It is held on its first frame until the car's picture is decoded and the page has drawn once,
+  // The entrance. It is held on its first frame until the car's picture is decoded and frames are arriving evenly,
   // then everything is released together, so nothing has to be prepared while things are moving.
   function endIntro() {
     if (introOver) return;
