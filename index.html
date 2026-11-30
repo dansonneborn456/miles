@@ -76,11 +76,11 @@
 
   .aurora {
     left: -5%; right: -5%; bottom: calc(100% - var(--horizon) - 1.5%); height: 44%; z-index: -5;
-    filter: blur(7px) saturate(1.2); mix-blend-mode: screen; opacity: .85; transform-origin: 50% 100%;
+    opacity: .85; transform-origin: 50% 100%;   /* the softness is baked into the canvases: a live blur here would be redone every frame */
     transform: translate3d(calc(var(--px, 0) * -14px), 0, 0);
     transition: transform .6s cubic-bezier(.2, .7, .2, 1);
   }
-  .aurora canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 100%; }
+  .aurora canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 100%; will-change: transform, opacity; }
   .a1 { animation: sway1 23s ease-in-out infinite alternate; }
   .a2 { animation: sway2 31s ease-in-out infinite alternate; }
   .a3 { animation: sway3 41s ease-in-out infinite alternate; }
@@ -99,14 +99,14 @@
       linear-gradient(to bottom, #07151c 0%, #050b10 32%, #030507 100%);
   }
   #lakeglow {
-    position: absolute; left: -5%; top: 0; width: 110%; height: 62%; opacity: .5; filter: blur(18px);
+    position: absolute; left: -5%; top: 0; width: 110%; height: 62%; opacity: .5;
     -webkit-mask-image: linear-gradient(to bottom, #000, transparent); mask-image: linear-gradient(to bottom, #000, transparent);
   }
   .ridge { left: 0; width: 100%; z-index: -2; }
   .ridge.far { top: calc(var(--horizon) - 8.6%); height: 8.8%; }
   .ridge.near { top: calc(var(--horizon) - 3.6%); height: 3.9%; }
   .mist {
-    left: 0; right: 0; top: calc(var(--horizon) - 16px); height: 40px; z-index: -1; filter: blur(4px);
+    left: 0; right: 0; top: calc(var(--horizon) - 16px); height: 40px; z-index: -1;
     background: linear-gradient(to bottom, transparent, rgba(var(--glow), .1) 46%, transparent);
   }
   .vignette {
@@ -135,13 +135,15 @@
 
   /* ───────── The drive: the road, with the car in a lane at your odometer; the lettering sits under the road ───────── */
   .drive { position: relative; min-height: 0; z-index: 1; --band: 190px; --contact: 76px; }
-  .asphalt, .marks, .trailclip { position: absolute; bottom: 0; height: var(--band); }
+  .wipe, .trailclip { position: absolute; bottom: 0; height: var(--band); }
+  /* The road sits in two nested boxes so it can be unrolled on load by sliding them in opposite directions:
+     the road itself stays put while the outer box uncovers it. Sliding is cheap to animate; clipping is not. */
+  .wipe { left: calc(var(--bleed-l, 0px) * -1); right: calc(var(--bleed-r, 0px) * -1); overflow: hidden; }   /* runs off both edges of the screen */
+  .wipe-in, .asphalt { position: absolute; inset: 0; }
   .asphalt {
-    left: calc(var(--bleed-l, 0px) * -1); right: calc(var(--bleed-r, 0px) * -1);   /* runs off both edges of the screen */
     background:
       radial-gradient(56% 120% at 50% 0%, rgba(var(--glow), .08), transparent 72%),
       linear-gradient(to bottom, #0c1014 0%, #12171d 30%, #161c23 72%, #0e1216 100%);
-    box-shadow: 0 18px 36px rgba(0, 0, 0, .55);
   }
   /* The road is seen from its near side, so it has some depth: a fine far edge, a heavy near edge, and the
      lane dashes 43% of the way across rather than in the middle (the far lane looks a little narrower than the near one). */
@@ -149,7 +151,7 @@
   .asphalt::before { top: 0; height: 1px; background: rgba(255, 255, 255, .32); }
   .asphalt::after { bottom: 0; height: 3px; background: rgba(255, 255, 255, .5); }
   .asphalt i { top: 43%; height: 2px; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .34) 0 34px, transparent 34px 80px); }
-  .marks { left: 0; right: 0; }
+  .marks { position: absolute; top: 0; bottom: 0; left: var(--bleed-l, 0px); right: var(--bleed-r, 0px); }
   .marks i { position: absolute; top: 0; bottom: 0; }      /* every line runs exactly from one edge of the road to the other */
   .marks .start { width: 4px; margin-left: -1px; background: var(--good); box-shadow: 0 0 10px rgba(12, 163, 12, .6); }      /* the start line is green */
   .marks .finish { width: 18px; background: conic-gradient(#e6e5e0 25%, #171b21 0 50%, #e6e5e0 0 75%, #171b21 0) 0 0 / 18px 18px; }
@@ -168,21 +170,24 @@
   /* everything that travels with the car hangs off one point: its nose */
   .mover {
     position: absolute; left: 0; top: 0; bottom: 0; width: 0;
-    transform: translate3d(var(--nose, 0px), 0, 0); transition: transform .7s cubic-bezier(.2, .7, .2, 1);
+    transform: translate3d(var(--nose, 0px), 0, 0); transition: transform .7s cubic-bezier(.2, .7, .2, 1); will-change: transform;
   }
   .still .mover { transition: none; }
   .rider { position: absolute; transform-origin: 20% 91%; }
   /* the picture is mirrored so the car faces down the road */
   .rider img {
     position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); pointer-events: none;
-    -webkit-user-drag: none; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 0 26px rgba(var(--glow), .13));
+    -webkit-user-drag: none; user-select: none; -webkit-user-select: none;
   }
-  .ground-shadow { position: absolute; filter: blur(5px); background: radial-gradient(closest-side, rgba(0, 0, 0, .85), rgba(0, 0, 0, .3) 62%, transparent); }
-  /* the car's own headlights: a soft beam through the air that ends at the road in front of it */
+  /* The soft things around the car are plain gradients rather than blurs, so they cost nothing to move. */
+  .halo { position: absolute; background: radial-gradient(closest-side, rgba(var(--glow), .15), rgba(var(--glow), .05) 62%, transparent); }   /* a glow of the sky's colour behind the car */
+  .ground-shadow { position: absolute; background: radial-gradient(closest-side, rgba(0, 0, 0, .8), rgba(0, 0, 0, .34) 55%, transparent); }
+  /* the car's own headlights: a soft beam through the air, angled down at the road in front of it */
   .cone {
-    position: absolute; mix-blend-mode: screen; filter: blur(4px);
-    background: linear-gradient(90deg, rgba(232, 242, 255, .18), rgba(232, 242, 255, 0) 92%);
-    clip-path: polygon(0 0, 100% 46%, 100% 100%, 0 10%);
+    position: absolute;
+    background: conic-gradient(from 90deg at 0 6%, rgba(232, 242, 255, 0) 0deg, rgba(232, 242, 255, .2) 5deg, rgba(232, 242, 255, .13) 15deg, rgba(232, 242, 255, 0) 25deg, rgba(232, 242, 255, 0) 360deg);
+    -webkit-mask-image: linear-gradient(90deg, #000, rgba(0, 0, 0, .55) 45%, transparent 96%);
+    mask-image: linear-gradient(90deg, #000, rgba(0, 0, 0, .55) 45%, transparent 96%);
   }
   .noseline { position: absolute; width: 3px; margin-left: -1.5px; background: rgb(var(--fill)); box-shadow: 0 0 10px rgba(var(--fill), .6); }
 
@@ -210,9 +215,8 @@
   .verdict { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
   .verdict svg { width: 15px; height: 15px; color: var(--status); flex: none; }
   .panel {
-    background: rgba(9, 13, 18, .6); border: 1px solid var(--hair); border-radius: 18px;
+    background: rgba(9, 13, 18, .8); border: 1px solid var(--hair); border-radius: 18px;   /* plain dark glass: frosting it live was costly */
     padding: 13px clamp(14px, 1.7vw, 26px) 15px;
-    -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
   }
   .panel h2 { font-size: 12px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
   .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -222,33 +226,44 @@
   .kpi-v span { font-size: .36em; font-weight: 400; letter-spacing: .02em; color: var(--ink-2); margin-left: .25em; }
   .kpi-s { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
-  /* entrance: on first load only (the "intro" class is removed afterwards, so later refreshes do not replay it).
-     In order: the sky wheels round and settles, the lights rise, the road unrolls,
-     the car drives in and dips on its springs as it stops, then the markers are planted and the figures count up. */
+  /* Entrance, on first load only. The stage starts with two classes: "intro" turns the sequence on, and "wait"
+     holds it at its first frame until the car's picture is decoded and the page has drawn once, so nothing has to
+     be prepared while things are moving. Everything here slides, scales or fades, which the graphics card can do
+     by itself; nothing is clipped, blurred or re-drawn per frame. In order: the sky wheels round and settles, the
+     lights rise, the road unrolls, the car drives in and dips on its springs as it stops, then the markers appear
+     and the figures count up. */
   @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-  @keyframes wheel { from { opacity: 0; transform: rotate(48deg) scale(1.12); } 35% { opacity: 1; } }
-  @keyframes ignite { from { opacity: 0; scale: 0; } 55% { opacity: 1; scale: 2.4; } }
-  @keyframes dawn { from { opacity: 0; scale: 1 .3; } }
-  @keyframes peaks { from { opacity: 0; translate: 0 28px; } }
-  @keyframes unroll { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+  @keyframes wheel { from { opacity: 0; transform: rotate(40deg) scale(1.1); } 35% { opacity: 1; } }
+  @keyframes ignite { from { opacity: 0; scale: 0; } 55% { opacity: 1; scale: 2.2; } }
+  @keyframes dawn { from { opacity: 0; scale: 1 .4; } }
+  @keyframes peaks { from { opacity: 0; translate: 0 24px; } }
+  @keyframes wipe-out { from { transform: translateX(-100%); } }
+  @keyframes wipe-back { from { transform: translateX(100%); } }
   @keyframes plant { from { opacity: 0; scale: 1 0; } }
   @keyframes fadein { from { opacity: 0; } }
-  @keyframes settle { 35% { rotate: .42deg; translate: 0 1.5px; } 70% { rotate: -.12deg; translate: 0 0; } }
+  @keyframes settle { 40% { rotate: .3deg; translate: 0 1px; } 75% { rotate: -.08deg; translate: 0 0; } }
+  .wait *, .wait *::before, .wait *::after { animation-play-state: paused !important; }
+  /* While the entrance is held, everything that is about to appear is drawn at 1% strength (in effect invisible),
+     the car included, in the place it will end up. That gets each picture onto the graphics card beforehand;
+     fetching one in the middle of the sequence is what makes it stutter. */
+  .wait #stars, .wait .aurora, .wait .ridge, .wait .polaris, .wait .kpis > *, .wait .bar > *, .wait .mover, .wait .axis .tag { opacity: .01 !important; }
+  .wait .mover { transition: none; }
   .intro .kpis > *, .intro .bar > * { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
-  .intro .kpis > :nth-child(1) { animation-delay: .6s; }
-  .intro .kpis > :nth-child(2) { animation-delay: .72s; }
-  .intro .kpis > :nth-child(3) { animation-delay: .84s; }
-  .intro #stars { animation: wheel 2.8s cubic-bezier(.12, .7, .14, 1) both, spin 2400s linear 2.8s infinite; }
-  .intro .polaris { animation: ignite 1.2s cubic-bezier(.2, .7, .2, 1) .35s both; }
-  .intro .aurora { animation: dawn 2.6s cubic-bezier(.2, .7, .2, 1) .15s both; }
-  .intro .ridge { animation: peaks 1.4s cubic-bezier(.2, .7, .2, 1) both; }
-  .intro .asphalt, .intro .marks { animation: unroll 1.25s cubic-bezier(.6, 0, .2, 1) .1s both; }
-  .intro .marks i.pace { animation: plant .5s cubic-bezier(.3, 1.5, .5, 1) 2.3s both; }
-  .intro .marks i.proj { animation: plant .5s cubic-bezier(.3, 1.5, .5, 1) 2.5s both; }
-  .intro .axis .tag { animation: fadein .6s ease 2.55s both; }
-  .intro .mover { transition: transform 2.3s cubic-bezier(.14, .74, .16, 1) .35s; }
-  .intro .rider { animation: settle .8s ease-out 2.3s both; }
-  .intro .cone { animation: fadein .6s ease .45s both; }
+  .intro .kpis > :nth-child(1) { animation-delay: .5s; }
+  .intro .kpis > :nth-child(2) { animation-delay: .6s; }
+  .intro .kpis > :nth-child(3) { animation-delay: .7s; }
+  .intro #stars { animation: wheel 2.6s cubic-bezier(.2, .7, .2, 1) both, spin 2400s linear 2.6s infinite; }
+  .intro .polaris { animation: ignite 1.2s cubic-bezier(.2, .7, .2, 1) .3s both; }
+  .intro .aurora { animation: dawn 2.2s cubic-bezier(.2, .7, .2, 1) .1s both; }
+  .intro .ridge { animation: peaks 1.2s cubic-bezier(.2, .7, .2, 1) both; }
+  .intro .wipe { animation: wipe-out 1.3s cubic-bezier(.5, 0, .2, 1) .1s both; will-change: transform; }
+  .intro .wipe-in { animation: wipe-back 1.3s cubic-bezier(.5, 0, .2, 1) .1s both; will-change: transform; }
+  .intro .marks i.pace { animation: plant .55s cubic-bezier(.2, .7, .2, 1) 2.5s both; }
+  .intro .marks i.proj { animation: plant .55s cubic-bezier(.2, .7, .2, 1) 2.65s both; }
+  .intro .axis .tag { animation: fadein .7s ease 2.75s both; }
+  .intro .mover { transition: transform 2.3s cubic-bezier(.25, .46, .45, .94) .2s; }     /* steady braking: no lurch at the start, no long creep at the end */
+  .intro .rider { animation: settle .9s ease-in-out 2.35s both; }
+  .intro .cone, .intro .halo { animation: fadein .8s ease .4s both; }
 
   /* ───────── Below the stage ───────── */
   main { max-width: 1240px; margin: 0 auto; padding: clamp(18px, 3.4vw, 44px) clamp(16px, 3.2vw, 48px) 28px; display: grid; gap: clamp(14px, 1.8vw, 22px); }
@@ -330,7 +345,7 @@
 </head>
 <body>
 
-<div class="stage intro" id="stage" data-status="good">
+<div class="stage intro wait" id="stage" data-status="good">
   <div class="scene sky" aria-hidden="true"><canvas id="stars"></canvas><div class="polaris" id="polaris"></div></div>
   <div class="scene aurora" aria-hidden="true"><canvas class="a1"></canvas><canvas class="a2"></canvas><canvas class="a3"></canvas></div>
   <div class="scene glow" aria-hidden="true"></div>
@@ -349,10 +364,13 @@
   </div>
 
   <div class="drive" id="drive">
-    <div class="asphalt" aria-hidden="true"><i></i></div>
-    <div class="marks" id="marks" aria-hidden="true"></div>
+    <div class="wipe" aria-hidden="true"><div class="wipe-in">
+      <div class="asphalt"><i></i></div>
+      <div class="marks" id="marks"></div>
+    </div></div>
     <div class="trailclip" id="trailclip" aria-hidden="true"><div class="mover" id="tmover"><i class="done" id="done"></i></div></div>
     <div class="mover" id="mover" aria-hidden="true">
+      <div class="halo" id="halo"></div>
       <div class="ground-shadow" id="shadow"></div>
       <div class="cone" id="cone"></div>
       <i class="noseline" id="noseline"></i>
@@ -417,6 +435,9 @@
   const DAY = 86400000, AVG_MONTH = 30.44;
   const data = window.LEASE_DATA;
   const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // The entrance is skipped with reduced motion, and in a background tab (nobody would see it).
+  const skipIntro = calm || document.hidden;
+  if (skipIntro) document.getElementById('stage').classList.remove('intro', 'wait');
   const $ = (sel, root) => (root || document).querySelector(sel);
   const loadedAt = Date.now();
   // What-if previews: add ?today=2027-06-01 and/or ?odometer=9000 to the address to see
@@ -546,12 +567,17 @@
   };
   let sceneState = { lapsed: 0, status: 'good' };
 
+  let starsDrawnFor = '';
   function drawStars(width, horizon) {
+    // Redrawing swaps a very large picture on the graphics card, so only do it when something has changed.
+    const key = Math.round(width) + 'x' + horizon + '/' + sceneState.lapsed.toFixed(4);
+    if (key === starsDrawnFor) return;
+    starsDrawnFor = key;
     const canvas = $('#stars'), pole = $('#polaris');
     const px = width * 0.76, py = horizon * 0.2;
     const R = Math.hypot(Math.max(px, width - px), Math.max(py, horizon - py)) + 24;
     const size = Math.ceil(R * 2);
-    const scale = Math.min(Math.min(window.devicePixelRatio || 1, 2), 4096 / size);
+    const scale = Math.min(window.devicePixelRatio || 1, 2, 2200 / size);     // big enough to look sharp, small enough to turn smoothly
     canvas.width = canvas.height = Math.round(size * scale);
     canvas.style.width = canvas.style.height = size + 'px';
     canvas.style.left = (px - R) + 'px';
@@ -588,8 +614,11 @@
 
   function drawAurora(canvas, seed, palette) {
     const w = canvas.width = 720, h = canvas.height = 280;
-    const g = canvas.getContext('2d');
-    g.clearRect(0, 0, w, h);
+    // Painted on a spare canvas first, then copied across once through a blur. The softness is then part of
+    // the picture, so the browser never has to blur these layers while they move.
+    const spare = document.createElement('canvas');
+    spare.width = w; spare.height = h;
+    const g = spare.getContext('2d');
     g.globalCompositeOperation = 'lighter';
     const rand = rng(seed), TAU = Math.PI * 2;
     const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')';
@@ -613,6 +642,11 @@
         g.fillRect(x, y0 - tall, 2, tall + 2);
       }
     }
+    const out = canvas.getContext('2d');
+    out.clearRect(0, 0, w, h);
+    out.filter = 'blur(4px) saturate(1.2)';
+    out.drawImage(spare, 0, 0);
+    out.filter = 'none';
   }
   function drawLights(status) {
     const canvases = Array.from(document.querySelectorAll('.aurora canvas'));
@@ -621,6 +655,7 @@
     lake.width = 720; lake.height = 200;
     g.clearRect(0, 0, 720, 200);
     g.save();
+    g.filter = 'blur(9px)';          // soft, like a reflection on water; done once here rather than live
     g.translate(0, 200);
     g.scale(1, -200 / 280);          // upside down: the lights' lower edge meets the shore
     canvases.forEach(cv => g.drawImage(cv, 0, 0));
@@ -667,20 +702,23 @@
   }
   // ───────── stage text ─────────
   let firstPaint = true;     // the figures count up once, on the first paint
+  let introAt = null;        // when the entrance began; null while it is still being held
+  let introOver = skipIntro; // true once the entrance has finished, or if it is being skipped
+  const figures = [];        // the counting figures, so each can be set to its true value when the entrance ends
   function tween(node, from, to, digits, ms, delay) {
     const show = v => { node.textContent = fmt(v, digits); };
-    if (calm || !firstPaint) { show(to); return; }
+    if (introOver || !firstPaint) { show(to); return; }
     show(from);
-    let done = false;
-    // Frames stop in a background tab but timers do not, so a timer guarantees the true figure.
-    setTimeout(() => { done = true; show(to); }, delay + ms + 150);
-    const t0 = performance.now() + delay;
-    (function tick(now) {
-      if (done) return;
-      const p = clamp((now - t0) / ms, 0, 1), e = 1 - Math.pow(1 - p, 4);
-      show(from + (to - from) * e);
-      if (p < 1) requestAnimationFrame(tick);
-    })(performance.now());
+    figures.push(() => show(to));
+    (function tick() {
+      if (introOver) return;                    // the end of the entrance sets the true figure
+      if (introAt !== null) {
+        const p = clamp((performance.now() - introAt - delay) / ms, 0, 1);
+        show(from + (to - from) * (1 - Math.pow(1 - p, 4)));
+        if (p >= 1) return;
+      }
+      requestAnimationFrame(tick);
+    })();
   }
   function kpi(value, digits, unit, sub, from) {
     const figure = el('b');
@@ -747,8 +785,13 @@
   }
   // ───────── the drive: the hero road, with the car at your odometer ─────────
   const FILL = { good: '57, 135, 229', warning: '250, 178, 25', critical: '208, 59, 59' };
-  let drivenIn = false;
   let fitted = '';       // the size the road was last laid out for
+  let goal = null;       // where the car's nose belongs, where the road proper starts, and where "off stage" is
+  function moveCar(to) {
+    const px = v => (Math.round(v * 10) / 10) + 'px';
+    $('#mover').style.setProperty('--nose', px(to));
+    $('#tmover').style.setProperty('--nose', px(to - goal.x0));
+  }
   function renderDrive(c, pass) {
     const stage = $('#stage'), drive = $('#drive'), marks = $('#marks'), axis = $('#axis');
     const mover = $('#mover'), tmover = $('#tmover');
@@ -848,6 +891,7 @@
     if (side) {
       const left = -(1 - side.box[0]) * wide;              // mirrored picture: the nose is this far in from its right edge
       place($('#rider'), left, contactY - side.box[3] * tall, wide, tall);
+      place($('#halo'), -len * 1.07, contactY - tall * 0.92, len * 1.14, tall * 1.02);
       place($('#shadow'), -len * 0.97, contactY - tall * 0.024, len * 0.94, tall * 0.052);
       const headY = contactY - 0.47 * (side.box[3] - side.box[1]) * tall;
       place($('#cone'), -len * 0.03, headY - 3, Math.max(80, Math.min(len * 0.8, W - at.you + 40)), contactY - headY + 3);
@@ -861,13 +905,10 @@
       ' miles. An even pace would put you at ' + fmt(c.evenToday) + ' miles today' +
       (proj != null ? ', and you are on course to finish at ' + fmt(proj) + ' miles.' : '.'));
 
-    // Park the car with its nose on your odometer. The first time, it drives in from off the left edge.
-    const park = to => { mover.style.setProperty('--nose', px(to)); tmover.style.setProperty('--nose', px(to - x0)); };
-    if (calm || drivenIn) { park(at.you); return; }
-    drivenIn = true;
-    park(-(d.left - s.left) - 60);
-    mover.getBoundingClientRect();                 // let the starting position take hold before it moves
-    requestAnimationFrame(() => requestAnimationFrame(() => park(at.you)));
+    // Park the car with its nose on your odometer. (While the entrance is being held it sits here too, all but
+    // invisible; startIntro() takes it off the left edge of the screen and drives it in.)
+    goal = { nose: at.you, x0, offstage: -(d.left - s.left) - 60 };
+    moveCar(goal.nose);
   }
   function renderKey(c) {
     const key = $('#road-key');
@@ -1112,7 +1153,36 @@
 
   setupCar();
   render();
-  setTimeout(() => $('#stage').classList.remove('intro'), 3400);
+
+  // The entrance. It is held on its first frame until the car's picture is decoded and the page has drawn once,
+  // then everything is released together, so nothing has to be prepared while things are moving.
+  function endIntro() {
+    if (introOver) return;
+    introOver = true;
+    $('#stage').classList.remove('intro', 'wait');
+    figures.forEach(setTrue => setTrue());
+    if (goal) moveCar(goal.nose);
+  }
+  function startIntro() {
+    if (introAt !== null || introOver) return;
+    if (goal) {
+      moveCar(goal.offstage);                    // off the left edge, at once (nothing slides while it is held)
+      $('#mover').getBoundingClientRect();       // let that position take hold before the drive-in starts
+    }
+    introAt = performance.now();
+    try { performance.mark('entrance-start'); } catch (err) {}
+    $('#stage').classList.remove('wait');
+    if (goal) moveCar(goal.nose);
+    setTimeout(endIntro, 3700);
+  }
+  if (!skipIntro) {
+    const picture = $('#rider img');
+    const decoded = picture.getAttribute('src') && picture.decode ? picture.decode().catch(() => {}) : Promise.resolve();
+    const afterFrames = (n, then) => n ? requestAnimationFrame(() => afterFrames(n - 1, then)) : then();
+    Promise.race([decoded, new Promise(giveUp => setTimeout(giveUp, 800))])
+      .then(() => afterFrames(4, startIntro));     // a few frames drawn first, so the pictures are in place
+    setTimeout(startIntro, 1600);      // in case no frames are being drawn at all
+  }
 
   $('#mform').addEventListener('submit', e => {
     e.preventDefault();
