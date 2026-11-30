@@ -88,7 +88,7 @@ window.LEASE_DATA = {
    "height": 400
   }
  },
- "last_run": "2026-11-29T07:41:07-05:00",
+ "last_run": "2026-11-30T08:35:16-05:00",
  "last_success": "2026-11-29T07:41:07-05:00",
- "last_error": null
+ "last_error": "the automatic update failed"
 };
