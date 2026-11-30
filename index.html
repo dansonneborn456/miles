@@ -246,8 +246,9 @@
   /* While the entrance is held, everything that is about to appear is drawn at 1% strength (in effect invisible),
      the car included, in the place it will end up. That gets each picture onto the graphics card beforehand;
      fetching one in the middle of the sequence is what makes it stutter. */
-  .wait #stars, .wait .aurora, .wait .ridge, .wait .polaris, .wait .kpis > *, .wait .bar > *, .wait .mover, .wait .axis .tag { opacity: .01 !important; }
-  .wait .mover { transition: none; }
+  .wait #stars, .wait .aurora, .wait .ridge, .wait .polaris, .wait .kpis > *, .wait .bar > *, .wait .mover, .wait .axis .tag, .wait .wipe { opacity: .01 !important; }
+  .wait .wipe, .wait .wipe-in { transform: none !important; }      /* the road too: in place, so its picture is ready before it unrolls */
+  .wait .mover { transition: none !important; }      /* parked while held; must beat the drive-in transition set below, which matches as well */
   .intro .kpis > *, .intro .bar > * { animation: rise .9s cubic-bezier(.2, .7, .2, 1) both; }
   .intro .kpis > :nth-child(1) { animation-delay: .5s; }
   .intro .kpis > :nth-child(2) { animation-delay: .6s; }
@@ -1178,10 +1179,21 @@
   if (!skipIntro) {
     const picture = $('#rider img');
     const decoded = picture.getAttribute('src') && picture.decode ? picture.decode().catch(() => {}) : Promise.resolve();
-    const afterFrames = (n, then) => n ? requestAnimationFrame(() => afterFrames(n - 1, then)) : then();
-    Promise.race([decoded, new Promise(giveUp => setTimeout(giveUp, 800))])
-      .then(() => afterFrames(4, startIntro));     // a few frames drawn first, so the pictures are in place
-    setTimeout(startIntro, 1600);      // in case no frames are being drawn at all
+    // Start only once frames are arriving evenly: twelve in a row, each within 40 ms of the last. A browser that
+    // is still busy (just opened, or fetching the pictures) gets the time it needs before anything moves, and the
+    // hold is what absorbs the stall rather than the sequence. After two seconds it starts regardless.
+    const whenSmooth = then => {
+      const began = performance.now();
+      let last = began, even = 0;
+      requestAnimationFrame(function frame(now) {
+        even = now - last < 40 ? even + 1 : 0;
+        last = now;
+        if (even >= 12 || now - began > 2000) then();
+        else requestAnimationFrame(frame);
+      });
+    };
+    Promise.race([decoded, new Promise(giveUp => setTimeout(giveUp, 800))]).then(() => whenSmooth(startIntro));
+    setTimeout(startIntro, 3500);      // in case no frames are being drawn at all
   }
 
   $('#mform').addEventListener('submit', e => {
