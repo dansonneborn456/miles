@@ -285,7 +285,8 @@
   .legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--ink-2); }
   .legend span { display: inline-flex; align-items: center; gap: 8px; }
   .chart { position: relative; }
-  .chart svg { display: block; width: 100%; height: auto; overflow: visible; outline-offset: 6px; border-radius: 8px; }
+  /* the chart's own drawing only (hence ">"): the hover box inside .chart has small line swatches that must keep their size */
+  .chart > svg { display: block; width: 100%; height: auto; overflow: visible; outline-offset: 6px; border-radius: 8px; }
   .chart text { font-family: var(--font); font-size: 12px; fill: var(--muted); }
   .chart text.strong { fill: var(--ink); }
   .chart text.soft { fill: var(--ink-2); }
