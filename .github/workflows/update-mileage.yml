@@ -1,0 +1,57 @@
+name: Update mileage
+
+on:
+  schedule:
+    # Twice a day (times are UTC: about 8:17 AM and 8:17 PM Eastern).
+    - cron: "17 1,13 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-mileage
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Polestar client
+        run: pip install "pypolestar==1.13.1"
+
+      - name: Read odometer and update data.js
+        id: update
+        env:
+          POLESTAR_USERNAME: ${{ secrets.POLESTAR_USERNAME }}
+          POLESTAR_PASSWORD: ${{ secrets.POLESTAR_PASSWORD }}
+          POLESTAR_VIN: ${{ secrets.POLESTAR_VIN }}
+        run: |
+          set +e
+          python scripts/update_mileage.py
+          echo "status=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Commit data.js
+        run: |
+          if git diff --quiet -- data.js; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.js
+          git commit -m "Update $(TZ=America/New_York date +%F)"
+          git push
+
+      - name: Fail the run if Polestar could not be read
+        if: steps.update.outputs.status != '0'
+        run: |
+          echo "::error::The Polestar update failed (exit ${{ steps.update.outputs.status }}). See the 'Read odometer' step above."
+          exit 1
