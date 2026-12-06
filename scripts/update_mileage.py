@@ -4,6 +4,10 @@ Run by .github/workflows/update-mileage.yml. Needs POLESTAR_USERNAME and
 POLESTAR_PASSWORD (repository secrets); POLESTAR_VIN is optional and only
 needed if the account has more than one car.
 
+Lease settings come from config.json and are copied into data.js on every
+run. The car's model name and year come from the Polestar account. Set
+RESET_HISTORY=true to drop the old readings and start fresh (for a new car).
+
 On failure the script still writes data.js (last_run and last_error) so the
 page can say the update failed, then exits with status 2 so the workflow run
 is marked failed after the file is committed.
@@ -18,12 +22,30 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-DATA_FILE = Path(__file__).resolve().parent.parent / "data.js"
+ROOT = Path(__file__).resolve().parent.parent
+DATA_FILE = ROOT / "data.js"
+CONFIG_FILE = ROOT / "config.json"
+CONFIG_KEYS = ("lease_start", "lease_end", "allowance_miles", "start_odometer_miles")
 PREFIX = "window.LEASE_DATA = "
 LOCAL_TZ = ZoneInfo("America/New_York")
 METERS_PER_MILE = 1609.344
 
 log = logging.getLogger("update_mileage")
+
+
+def load_config() -> dict:
+    cfg = json.loads(CONFIG_FILE.read_text())
+    missing = [k for k in CONFIG_KEYS[:3] if k not in cfg]
+    if missing:
+        raise SystemExit(f"config.json is missing: {', '.join(missing)}")
+    for k in ("lease_start", "lease_end"):
+        datetime.strptime(cfg[k], "%Y-%m-%d")  # fails loudly on a bad date
+    return {
+        "lease_start": cfg["lease_start"],
+        "lease_end": cfg["lease_end"],
+        "allowance_miles": cfg["allowance_miles"],
+        "start_odometer_miles": cfg.get("start_odometer_miles", 0),
+    }
 
 
 def load() -> dict:
@@ -76,11 +98,17 @@ async def read_odometer() -> dict:
         taken = odo.event_updated_timestamp or datetime.now(timezone.utc)
         if taken.tzinfo is None:
             taken = taken.replace(tzinfo=timezone.utc)
-        return {
+        info = api.get_car_information(vin)
+        reading = {
             "odometer_miles": round(odo.odometer_meters / METERS_PER_MILE, 1),
             "taken": taken.astimezone(timezone.utc).replace(microsecond=0).isoformat(),
             "source": "polestar",
         }
+        car = {
+            "model": info.model_name if info else None,
+            "model_year": info.model_year if info else None,
+        }
+        return reading, car
     finally:
         try:
             await api.async_logout()
@@ -92,16 +120,25 @@ async def read_odometer() -> dict:
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     data = load()
+    data["config"] = load_config()
     data["last_run"] = local_now()
 
     try:
-        reading = asyncio.run(read_odometer())
+        reading, car = asyncio.run(read_odometer())
     except Exception as exc:
         log.error("Update failed: %s: %s", type(exc).__name__, exc)
         # Keep the page's wording generic; details are in the workflow log.
         data["last_error"] = "the automatic update failed"
         save(data)
         return 2
+
+    if os.environ.get("RESET_HISTORY", "").lower() == "true":
+        log.info("Starting history fresh")
+        data["history"] = []
+    car_data = data.setdefault("car", {})
+    for key, value in car.items():
+        if value:
+            car_data[key] = value
 
     history = data.setdefault("history", [])
     if not history or history[-1].get("taken") != reading["taken"]:

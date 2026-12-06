@@ -500,7 +500,7 @@
   if (!data) {
     $('#stage').replaceWith(el('div', { class: 'empty' },
       el('h1', { text: 'No data yet' }),
-      el('p', { class: 'lede', text: 'Run "python update.py" in this folder, then reload this page.' })));
+      el('p', { class: 'lede', text: 'Run the "Update mileage" action on GitHub (Actions tab, then Run workflow), then reload this page.' })));
     return;
   }
 
@@ -1132,8 +1132,7 @@
       note.textContent = 'No reading yet.';
     }
     foot.append(
-      el('p', null, 'Lease: ' + longDate(c.start) + ' to ' + longDate(c.end) + ', ' + fmt(c.allowance) + ' miles. Change these in config.json, then run ',
-        el('code', { text: 'python update.py --rebuild' }), '.'),
+      el('p', null, 'Lease: ' + longDate(c.start) + ' to ' + longDate(c.end) + ', ' + fmt(c.allowance) + ' miles. To change these, edit config.json; the page picks them up at the next update.'),
       el('p', { text: 'About the sky: the northern lights are green while you are under an even pace and turn amber if you go over it. The star trails grow with the lease and close into full circles on the last day.' }));
   }
 

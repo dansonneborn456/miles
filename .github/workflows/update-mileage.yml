@@ -4,7 +4,12 @@ on:
   schedule:
     # Twice a day (times are UTC: about 8:17 AM and 8:17 PM Eastern).
     - cron: "17 1,13 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      reset_history:
+        description: "Delete all past readings and start fresh (use once, for a new car)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -33,6 +38,7 @@ jobs:
           POLESTAR_USERNAME: ${{ secrets.POLESTAR_USERNAME }}
           POLESTAR_PASSWORD: ${{ secrets.POLESTAR_PASSWORD }}
           POLESTAR_VIN: ${{ secrets.POLESTAR_VIN }}
+          RESET_HISTORY: ${{ inputs.reset_history }}
         run: |
           set +e
           python scripts/update_mileage.py
