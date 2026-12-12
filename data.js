@@ -6,8 +6,8 @@ window.LEASE_DATA = {
   "start_odometer_miles": 0
  },
  "latest": {
-  "odometer_miles": 1157.6,
-  "taken": "2026-12-11T02:33:26+00:00",
+  "odometer_miles": 1163.2,
+  "taken": "2026-12-12T02:14:19+00:00",
   "source": "polestar"
  },
  "history": [
@@ -49,6 +49,11 @@ window.LEASE_DATA = {
   {
    "odometer_miles": 1157.6,
    "taken": "2026-12-11T02:33:26+00:00",
+   "source": "polestar"
+  },
+  {
+   "odometer_miles": 1163.2,
+   "taken": "2026-12-12T02:14:19+00:00",
    "source": "polestar"
   }
  ],
@@ -118,7 +123,7 @@ window.LEASE_DATA = {
    "height": 400
   }
  },
- "last_run": "2026-12-11T01:39:08-05:00",
- "last_success": "2026-12-11T01:39:08-05:00",
+ "last_run": "2026-12-12T01:36:07-05:00",
+ "last_success": "2026-12-12T01:36:07-05:00",
  "last_error": null
 };
