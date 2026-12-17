@@ -78,7 +78,7 @@ window.LEASE_DATA = {
   }
  ],
  "car": {
-  "model": "Polestar 4",
+  "model": "Polestar",
   "model_year": "2026",
   "views": [
    {
@@ -143,7 +143,7 @@ window.LEASE_DATA = {
    "height": 400
   }
  },
- "last_run": "2026-12-16T16:47:25-05:00",
- "last_success": "2026-12-16T16:47:25-05:00",
+ "last_run": "2026-12-17T02:21:33-05:00",
+ "last_success": "2026-12-17T02:21:33-05:00",
  "last_error": null
 };
