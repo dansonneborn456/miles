@@ -258,7 +258,7 @@ window.LEASE_DATA = {
    "height": 400
   }
  },
- "last_run": "2026-12-28T18:24:36-05:00",
- "last_success": "2026-12-28T18:24:36-05:00",
+ "last_run": "2026-12-29T03:24:21-05:00",
+ "last_success": "2026-12-29T03:24:21-05:00",
  "last_error": null
 };
