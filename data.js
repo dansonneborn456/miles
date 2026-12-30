@@ -6,8 +6,8 @@ window.LEASE_DATA = {
   "start_odometer_miles": 0
  },
  "latest": {
-  "odometer_miles": 1772.2,
-  "taken": "2026-12-30T02:21:47+00:00",
+  "odometer_miles": 1774.6,
+  "taken": "2026-12-30T20:11:09+00:00",
   "source": "polestar"
  },
  "history": [
@@ -200,10 +200,15 @@ window.LEASE_DATA = {
    "odometer_miles": 1772.2,
    "taken": "2026-12-30T02:21:47+00:00",
    "source": "polestar"
+  },
+  {
+   "odometer_miles": 1774.6,
+   "taken": "2026-12-30T20:11:09+00:00",
+   "source": "polestar"
   }
  ],
  "car": {
-  "model": "Polestar",
+  "model": "Polestar 4",
   "model_year": "2026",
   "views": [
    {
@@ -268,7 +273,7 @@ window.LEASE_DATA = {
    "height": 400
   }
  },
- "last_run": "2026-12-30T02:58:49-05:00",
- "last_success": "2026-12-30T02:58:49-05:00",
+ "last_run": "2026-12-30T15:17:29-05:00",
+ "last_success": "2026-12-30T15:17:29-05:00",
  "last_error": null
 };
